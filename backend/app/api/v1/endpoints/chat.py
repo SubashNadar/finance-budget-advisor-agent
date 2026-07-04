@@ -1,32 +1,27 @@
 from fastapi import APIRouter, HTTPException, Depends
 from pydantic import BaseModel
-from typing import List, Optional
+from sqlalchemy.ext.asyncio import AsyncSession
+from app.core.database import get_db
+from app.api.auth import get_current_user_sub
+from app.services.chat_service import ChatService
 
 router = APIRouter()
 
-class ChatMessage(BaseModel):
-    role: str
-    content: str
-
 class ChatRequest(BaseModel):
-    messages: List[ChatMessage]
-    session_id: str
+    message: str
 
 class ChatResponse(BaseModel):
     response: str
 
-from app.services.agent import get_agent
-
 @router.post("/", response_model=ChatResponse)
-async def chat_with_agent(request: ChatRequest):
+async def chat_with_agent(
+    request: ChatRequest,
+    db: AsyncSession = Depends(get_db),
+    auth0_sub: str = Depends(get_current_user_sub)
+):
     try:
-        # For a full implementation, you would extract the user's latest message and pass it
-        # while keeping the history synced with `request.messages`.
-        latest_message = request.messages[-1].content if request.messages else ""
-        
-        agent = get_agent()
-        response = agent.run(latest_message)
-        
-        return ChatResponse(response=response)
+        response_text = await ChatService.process_chat(db, auth0_sub, request.message)
+        return ChatResponse(response=response_text)
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
+

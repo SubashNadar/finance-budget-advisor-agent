@@ -1,15 +1,22 @@
-from sqlalchemy import Column, Integer, String, Float, DateTime, ForeignKey
-from sqlalchemy.sql import func
+from sqlalchemy import Integer, String, Float, ForeignKey, Date
+from sqlalchemy.orm import Mapped, mapped_column, relationship
+from datetime import date
+from typing import Optional
 from app.core.database import Base
 
 class Expense(Base):
     __tablename__ = "expenses"
 
-    id = Column(Integer, primary_key=True, index=True)
-    amount = Column(Float, nullable=False)
-    description = Column(String, nullable=False)
-    category = Column(String, nullable=False)
-    date = Column(DateTime(timezone=True), server_default=func.now())
-    user_id = Column(Integer, ForeignKey("users.id"), nullable=False)
-    created_at = Column(DateTime(timezone=True), server_default=func.now())
-    updated_at = Column(DateTime(timezone=True), onupdate=func.now())
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, index=True)
+    intent: Mapped[str] = mapped_column(String, nullable=False, default="expense") # expense, income
+    amount: Mapped[float] = mapped_column(Float, nullable=False)
+    currency: Mapped[str] = mapped_column(String, nullable=False, default="USD")
+    original_amount: Mapped[Optional[float]] = mapped_column(Float, nullable=True)
+    description: Mapped[Optional[str]] = mapped_column(String, nullable=True)
+    category: Mapped[str] = mapped_column(String, nullable=False)
+    merchant: Mapped[Optional[str]] = mapped_column(String, nullable=True)
+    notes: Mapped[Optional[str]] = mapped_column(String, nullable=True)
+    date: Mapped[date] = mapped_column(Date, nullable=False, default=date.today)
+    
+    user_id: Mapped[int] = mapped_column(Integer, ForeignKey("users.id"), nullable=False)
+    user = relationship("User", backref="expenses")

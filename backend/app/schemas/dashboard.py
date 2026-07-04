@@ -1,5 +1,4 @@
 from pydantic import BaseModel
-from typing import List, Dict
 from .expense import ExpenseResponse
 
 class DashboardResponse(BaseModel):
@@ -8,5 +7,5 @@ class DashboardResponse(BaseModel):
     remaining_balance: float
     savings_goal: float
     savings_percentage: float
-    expenses_by_category: Dict[str, float]
-    recent_transactions: List[ExpenseResponse]
+    expenses_by_category: dict[str, float]
+    recent_transactions: list[ExpenseResponse]

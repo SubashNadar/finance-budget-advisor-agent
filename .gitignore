@@ -1,0 +1,21 @@
+# Python-generated files
+__pycache__/
+*.py[oc]
+build/
+dist/
+wheels/
+*.egg-info
+context/
+uv.lock
+package-lock.json
+.vscode/
+backend/.env
+frontend/.env
+
+
+# Virtual environments
+.venv
+.env
+.ruff_cache
+.node_modules
+generate_token.py

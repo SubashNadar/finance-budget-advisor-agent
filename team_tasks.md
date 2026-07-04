@@ -170,88 +170,6 @@ This checklist can be imported into **GitLab Issues, Jira, Azure DevOps, Trello,
 
 ---
 
-# 📌 Epic 4 – Workflow Implementation
-
-## Workflow 1 – Expense Analysis
-
-### Steps
-
-- [ ] Collect Transactions
-- [ ] Validate Input
-- [ ] Categorize Expenses
-- [ ] Calculate Totals
-- [ ] Generate Insights
-- [ ] Return Summary
-
----
-
-## Workflow 2 – Budget Recommendation
-
-### Steps
-
-- [ ] Retrieve Monthly Expenses
-- [ ] Analyze Spending
-- [ ] Detect Overspending
-- [ ] Generate Budget Allocation
-- [ ] Recommend Savings
-
----
-
-## Workflow 3 – Savings Goal Planning
-
-### Steps
-
-- [ ] Collect Goal
-- [ ] Collect Target Amount
-- [ ] Calculate Monthly Savings
-- [ ] Estimate Completion Date
-- [ ] Generate Savings Plan
-
----
-
-## Workflow 4 – Foreign Transaction Workflow
-
-### Steps
-
-- [ ] Detect Foreign Currency
-- [ ] Call Exchange Rate API
-- [ ] Convert Currency
-- [ ] Update Expense Summary
-- [ ] Recalculate Budget
-
----
-
-## Workflow 5 – Location Aware Recommendation
-
-### Steps
-
-- [ ] Detect User Location
-- [ ] Call Open-Meteo API
-- [ ] Identify Region
-- [ ] Generate Cost-of-Living Recommendations
-- [ ] Suggest Budget Adjustments
-
----
-
-## Workflow 6 – Complete Finance Advisor Workflow
-
-### Steps
-
-- [ ] User Login
-- [ ] Load User Context
-- [ ] Receive User Query
-- [ ] Determine Required Tools
-- [ ] Execute APIs
-- [ ] Categorize Expenses
-- [ ] Analyze Spending
-- [ ] Generate Budget
-- [ ] Generate Savings Plan
-- [ ] Return Response
-- [ ] Store Session Memory
-- [ ] Log Langfuse Trace
-
----
-
 # 📌 Epic 5 – Backend Development
 
 ## FastAPI
@@ -274,14 +192,6 @@ This checklist can be imported into **GitLab Issues, Jira, Azure DevOps, Trello,
 - [ ] **Assignee: [__________]** | Conversation model
 - [ ] **Assignee: [__________]** | PostgreSQL migration
 - [ ] **Assignee: [__________]** | SQLAlchemy implementation
-
----
-
-## Authentication
-
-- [ ] **Assignee: [__________]** | JWT Validation
-- [ ] **Assignee: [__________]** | Protect APIs
-- [ ] **Assignee: [__________]** | Role-based authorization (Optional)
 
 ---
 
@@ -394,3 +304,85 @@ This checklist can be imported into **GitLab Issues, Jira, Azure DevOps, Trello,
 - [ ] Final Code Review
 - [ ] Final Demo Preparation
 - [ ] Capstone Submission
+
+# 📌 Epic 4 – Workflow Implementation
+
+### Steps
+
+- [ ] User Login
+- [ ] Load User Context
+- [ ] Receive User Query
+- [ ] Determine Required Tools
+- [ ] Execute APIs
+- [ ] Categorize Expenses
+- [ ] Analyze Spending
+- [ ] Generate Budget
+- [ ] Generate Savings Plan
+- [ ] Return Response
+- [ ] Store Session Memory
+- [ ] Log Langfuse Trace
+
+---
+
+## Workflow 1 – Expense Analysis
+
+### Steps
+
+- [ ] Collect Transactions
+- [ ] Validate Input
+- [ ] Categorize Expenses
+- [ ] Calculate Totals
+- [ ] Generate Insights
+- [ ] Return Summary
+
+---
+
+## Workflow 2 – Budget Recommendation
+
+### Steps
+
+- [ ] Retrieve Monthly Expenses
+- [ ] Analyze Spending
+- [ ] Detect Overspending
+- [ ] Generate Budget Allocation
+- [ ] Recommend Savings
+
+---
+
+## Workflow 3 – Savings Goal Planning
+
+### Steps
+
+- [ ] Collect Goal
+- [ ] Collect Target Amount
+- [ ] Calculate Monthly Savings
+- [ ] Estimate Completion Date
+- [ ] Generate Savings Plan
+
+---
+
+## Workflow 4 – Foreign Transaction Workflow
+
+### Steps
+
+- [ ] Detect Foreign Currency
+- [ ] Call Exchange Rate API
+- [ ] Convert Currency
+- [ ] Update Expense Summary
+- [ ] Recalculate Budget
+
+---
+
+## Workflow 5 – Location Aware Recommendation
+
+### Steps
+
+- [ ] Detect User Location
+- [ ] Call Open-Meteo API
+- [ ] Identify Region
+- [ ] Generate Cost-of-Living Recommendations
+- [ ] Suggest Budget Adjustments
+
+---
+
+## Workflow 6 – Complete Finance Advisor Workflow
