@@ -19,8 +19,7 @@ export default function Auth0ProviderWithNavigate({ children }) {
   const audience = import.meta.env.VITE_AUTH0_AUDIENCE;
   const configuredRedirectUri = import.meta.env.VITE_AUTH0_REDIRECT_URI;
   // change this line:
-  const redirectUri =
-    configuredRedirectUri || `${window.location.origin}/callback`;
+  const redirectUri = `${window.location.origin}`;
 
   console.log("[Auth0Provider] using redirect_uri:", redirectUri);
 
@@ -29,7 +28,7 @@ export default function Auth0ProviderWithNavigate({ children }) {
       "[Auth0Provider] onRedirectCallback fired. appState:",
       appState,
       "current URL:",
-      window.location.href,
+      window.location.origin,
     );
     navigate(appState?.returnTo || "/dashboard", { replace: true });
   };
@@ -45,17 +44,11 @@ export default function Auth0ProviderWithNavigate({ children }) {
     <Auth0Provider
       domain={domain}
       clientId={clientId}
+      onRedirectCallback={onRedirectCallback}
       authorizationParams={{
         redirect_uri: redirectUri,
-        audience: audience || undefined,
+        audience: audience,
       }}
-      onRedirectCallback={onRedirectCallback}
-      // Keeps a rolling token in memory + a refresh token cached in a secure
-      // cookie so getAccessTokenSilently() can renew access tokens without
-      // forcing the user through a full login again — this is what covers
-      // "handle token expiration and refresh".
-      cacheLocation="localstorage"
-      useRefreshTokens={true}
     >
       {children}
     </Auth0Provider>

@@ -73,23 +73,54 @@ import Login from "./pages/Login";
 import Dashboard from "./pages/Dashboard";
 import Chat from "./components/Chat/ChatInterface";
 import ProtectedRoute from "./components/ProtectedRoute";
-import Callback from "./pages/Callback"; // new import
+import Callback from "./pages/Callback";
+import Layout from "./components/Layout";
+import Expenses from "./pages/Expenses";
+import Investments from "./pages/Investments";
+import Savings from "./pages/Savings";
+import Profile from "./pages/Profile";
 import { useLocation } from "react-router-dom";
+import { useAuth0 } from "@auth0/auth0-react";
 import "./styles/design-system.css";
+
+function HomeRedirect() {
+  const { isAuthenticated, isLoading } = useAuth0();
+
+  if (isLoading) {
+    return (
+      <div className="login-screen">
+        <div style={{ color: "white", fontSize: "1.5rem" }}>
+          Preparing your session…
+        </div>
+      </div>
+    );
+  }
+
+  return isAuthenticated ? (
+    <Navigate to="/dashboard" replace />
+  ) : (
+    <Navigate to="/login" replace />
+  );
+}
 
 export default function App() {
   const location = useLocation();
   console.log("[App] route rendered:", location.pathname + location.search);
   return (
     <Routes>
-      <Route path="/" element={<Navigate to="/login" replace />} />
+      <Route path="/" element={<HomeRedirect />} />
       <Route path="/login" element={<Login />} />
-      <Route
-        path="/dashboard"
-        element={<ProtectedRoute component={Dashboard} />}
-      />
-      <Route path="/chat" element={<ProtectedRoute component={Chat} />} />
       <Route path="/callback" element={<Callback />} />
+      
+      {/* Protected routes wrapped in Layout */}
+      <Route element={<ProtectedRoute component={Layout} />}>
+        <Route path="/dashboard" element={<Dashboard />} />
+        <Route path="/expenses" element={<Expenses />} />
+        <Route path="/investments" element={<Investments />} />
+        <Route path="/savings" element={<Savings />} />
+        <Route path="/profile" element={<Profile />} />
+        <Route path="/chat" element={<Chat />} />
+      </Route>
     </Routes>
   );
 }

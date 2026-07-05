@@ -6,12 +6,6 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 class Settings(BaseSettings):
     PROJECT_NAME: str = "AI Personal Finance Budget Advisor"
     API_V1_STR: str = "/api/v1"
-    # Database
-    SQLALCHEMY_DATABASE_URI: Optional[PostgresDsn] = None
-    SQLITE_DB_URL: str = "sqlite:///./app.db"
-    
-    # Backend CORS
-    BACKEND_CORS_ORIGINS: List[str] = ["http://localhost:3000", "http://localhost:5173", "http://localhost:5173"]
 
     # Database
     DATABASE_URI: str
@@ -26,7 +20,7 @@ class Settings(BaseSettings):
     # Langfuse
     LANGFUSE_PUBLIC_KEY: str | None = None
     LANGFUSE_SECRET_KEY: str | None = None
-    LANGFUSE_HOST: str = "https://cloud.langfuse.com"
+    LANGFUSE_HOST: str | None = None
 
     # Auth0
     AUTH0_DOMAIN: str | None = None

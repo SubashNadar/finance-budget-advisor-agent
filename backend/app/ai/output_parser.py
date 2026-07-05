@@ -34,6 +34,9 @@ class QueryIntent(BaseModel):
 
 # We use a union to allow the LLM to choose one of these models.
 class AgentOutput(BaseModel):
+    assistant_message: str = Field(
+        ..., description="Your conversational response, financial advice, or personalized insights for the user."
+    )
     extraction: Union[ExpenseIntent, SavingsIntent, InvestmentIntent, QueryIntent] = Field(
         ..., description="The exact extracted intent and related financial entities."
     )

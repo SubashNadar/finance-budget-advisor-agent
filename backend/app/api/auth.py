@@ -2,7 +2,7 @@ import json
 from urllib.request import urlopen
 from fastapi import Depends, HTTPException, status
 from fastapi import APIRouter
-from fastapi.security import OAuth2PasswordBearer
+from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
 from jose import jwt, JWTError
 from app.core.config import settings
 from typing import Dict, Any
@@ -13,7 +13,7 @@ router = APIRouter()
 async def health():
     return {"status": "ok"}
 
-auth_scheme = OAuth2PasswordBearer(tokenUrl="/api/v1/auth/login")
+auth_scheme = HTTPBearer()
 
 def get_auth0_public_key(token: str) -> Dict[str, Any]:
     try:
@@ -39,10 +39,11 @@ def get_auth0_public_key(token: str) -> Dict[str, Any]:
             headers={"WWW-Authenticate": "Bearer"},
         )
 
-async def verify_token(token: str = Depends(auth_scheme)) -> dict:
+async def verify_token(auth: HTTPAuthorizationCredentials = Depends(auth_scheme)) -> dict:
     """
     Validates the token against Auth0.
     """
+    token = auth.credentials
     if not settings.AUTH0_DOMAIN or not settings.AUTH0_AUDIENCE:
         # For local development if Auth0 isn't fully configured
         return {"sub": "auth0|test_user"}
@@ -82,3 +83,15 @@ async def get_current_user_sub(token_payload: dict = Depends(verify_token)) -> s
             detail="Invalid token payload: missing sub.",
         )
     return sub
+
+@router.get("/validate")
+async def validate(token_payload: dict = Depends(verify_token)):
+    """
+    Validates token and returns user details.
+    """
+    return {
+        "status": "success",
+        "message": "Token is valid!",
+        "user_payload": token_payload
+    }
+
