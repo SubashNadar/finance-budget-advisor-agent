@@ -22,6 +22,19 @@
   --glass-border: 1px solid rgba(255, 255, 255, 0.3);
   --glass-shadow: 0 4px 30px rgba(0, 0, 0, 0.1);
   --glass-blur: blur(10px);
+
+  /* Ledger theme tokens — used by Login.css (login screen only) */
+  --ink-950: #0b0e14;
+  --ink-900: #12161f;
+  --ink-800: #1b2130;
+  --line: rgba(198, 178, 128, 0.08);
+  --brass: #c6a862;
+  --brass-bright: #e0c079;
+  --paper: #f3ede0;
+  --paper-dim: #a8a297;
+  --font-display: Georgia, 'Times New Roman', serif;
+  --font-mono: 'JetBrains Mono', 'SF Mono', Menlo, monospace;
+  --font-body: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
 }
 
 * {

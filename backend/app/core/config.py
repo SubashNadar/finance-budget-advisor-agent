@@ -6,6 +6,12 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 class Settings(BaseSettings):
     PROJECT_NAME: str = "AI Personal Finance Budget Advisor"
     API_V1_STR: str = "/api/v1"
+    # Database
+    SQLALCHEMY_DATABASE_URI: Optional[PostgresDsn] = None
+    SQLITE_DB_URL: str = "sqlite:///./app.db"
+    
+    # Backend CORS
+    BACKEND_CORS_ORIGINS: List[str] = ["http://localhost:3000", "http://localhost:5173", "http://localhost:5173"]
 
     # Database
     DATABASE_URI: str
