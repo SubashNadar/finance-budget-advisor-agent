@@ -81,7 +81,9 @@ import Savings from "./pages/Savings";
 import Profile from "./pages/Profile";
 import { useLocation } from "react-router-dom";
 import { useAuth0 } from "@auth0/auth0-react";
-import "./styles/design-system.css";
+// import "./styles/design-system.css";
+import "./styles/styles.css";
+import AuthGate from "./components/AuthGate";
 
 function HomeRedirect() {
   const { isAuthenticated, isLoading } = useAuth0();
@@ -109,9 +111,9 @@ export default function App() {
   return (
     <Routes>
       <Route path="/" element={<HomeRedirect />} />
-      <Route path="/login" element={<Login />} />
+      <Route path="/login" element={<AuthGate />} />
       <Route path="/callback" element={<Callback />} />
-      
+
       {/* Protected routes wrapped in Layout */}
       <Route element={<ProtectedRoute component={Layout} />}>
         <Route path="/dashboard" element={<Dashboard />} />
