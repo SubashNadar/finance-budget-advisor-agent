@@ -1,7 +1,6 @@
 from fastapi import APIRouter, Depends
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.api.auth import get_current_user_sub
 from app.core.database import get_db
 from app.repositories.expense import expense_repo
 from app.repositories.investment import investment_repo
@@ -10,6 +9,10 @@ from app.repositories.user import user_repo
 from app.services.finance_summary import FinanceSummaryService
 
 router = APIRouter()
+
+# TODO(auth): authorization was intentionally removed from every endpoint below - re-add
+# `auth0_sub: str = Depends(get_current_user_sub)` (from app.api.auth) per-route when ready.
+DEV_AUTH0_SUB = "auth0|test_user"
 
 async def get_user_or_404(db: AsyncSession, auth0_sub: str):
     user = await user_repo.get_by_auth0_sub(db, auth0_sub)
@@ -20,42 +23,37 @@ async def get_user_or_404(db: AsyncSession, auth0_sub: str):
 @router.get("/dashboard")
 async def get_dashboard(
     db: AsyncSession = Depends(get_db),
-    auth0_sub: str = Depends(get_current_user_sub)
 ):
-    user = await get_user_or_404(db, auth0_sub)
+    user = await get_user_or_404(db, DEV_AUTH0_SUB)
     return await FinanceSummaryService.build_summary(db, user.id)
 
 @router.get("/expenses")
 async def get_expenses(
     db: AsyncSession = Depends(get_db),
-    auth0_sub: str = Depends(get_current_user_sub)
 ):
-    user = await get_user_or_404(db, auth0_sub)
+    user = await get_user_or_404(db, DEV_AUTH0_SUB)
     expenses = await expense_repo.get_by_user(db, user.id)
     return expenses
 
 @router.get("/investments")
 async def get_investments(
     db: AsyncSession = Depends(get_db),
-    auth0_sub: str = Depends(get_current_user_sub)
 ):
-    user = await get_user_or_404(db, auth0_sub)
+    user = await get_user_or_404(db, DEV_AUTH0_SUB)
     return await investment_repo.get_by_user(db, user.id)
 
 @router.get("/savings")
 async def get_savings(
     db: AsyncSession = Depends(get_db),
-    auth0_sub: str = Depends(get_current_user_sub)
 ):
-    user = await get_user_or_404(db, auth0_sub)
+    user = await get_user_or_404(db, DEV_AUTH0_SUB)
     return await savings_goal_repo.get_by_user(db, user.id)
 
 @router.get("/profile")
 async def get_profile(
     db: AsyncSession = Depends(get_db),
-    auth0_sub: str = Depends(get_current_user_sub)
 ):
-    user = await get_user_or_404(db, auth0_sub)
+    user = await get_user_or_404(db, DEV_AUTH0_SUB)
     return {
         "email": user.email,
         "name": user.name,
@@ -70,9 +68,8 @@ from app.schemas.finance import ExpenseCreate, InvestmentCreate, SavingsGoalCrea
 async def create_expense(
     expense_data: ExpenseCreate,
     db: AsyncSession = Depends(get_db),
-    auth0_sub: str = Depends(get_current_user_sub)
 ):
-    user = await get_user_or_404(db, auth0_sub)
+    user = await get_user_or_404(db, DEV_AUTH0_SUB)
     new_expense = await expense_repo.create(db, obj_in={
         "user_id": user.id,
         "intent": expense_data.intent,
@@ -89,9 +86,8 @@ async def create_expense(
 async def create_investment(
     investment_data: InvestmentCreate,
     db: AsyncSession = Depends(get_db),
-    auth0_sub: str = Depends(get_current_user_sub)
 ):
-    user = await get_user_or_404(db, auth0_sub)
+    user = await get_user_or_404(db, DEV_AUTH0_SUB)
     new_investment = await investment_repo.create(db, obj_in={
         "user_id": user.id,
         "investment_type": investment_data.investment_type,
@@ -106,9 +102,8 @@ async def create_investment(
 async def create_savings_goal(
     savings_data: SavingsGoalCreate,
     db: AsyncSession = Depends(get_db),
-    auth0_sub: str = Depends(get_current_user_sub)
 ):
-    user = await get_user_or_404(db, auth0_sub)
+    user = await get_user_or_404(db, DEV_AUTH0_SUB)
     new_goal = await savings_goal_repo.create(db, obj_in={
         "user_id": user.id,
         "goal_amount": savings_data.goal_amount,
