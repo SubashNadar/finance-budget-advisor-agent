@@ -1,8 +1,9 @@
-from fastapi import APIRouter, HTTPException, Depends
+from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel
 from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.api.auth import get_current_user_sub, require_chat_access
 from app.core.database import get_db
-from app.api.auth import get_current_user_sub
 from app.services.chat_service import ChatService
 
 router = APIRouter()
@@ -13,7 +14,7 @@ class ChatRequest(BaseModel):
 class ChatResponse(BaseModel):
     response: str
 
-@router.post("/", response_model=ChatResponse)
+@router.post("/", response_model=ChatResponse, dependencies=[Depends(require_chat_access)])
 async def chat_with_agent(
     request: ChatRequest,
     db: AsyncSession = Depends(get_db),
@@ -25,7 +26,7 @@ async def chat_with_agent(
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
 
-@router.post("/greeting", response_model=ChatResponse)
+@router.post("/greeting", response_model=ChatResponse, dependencies=[Depends(require_chat_access)])
 async def get_chat_greeting(
     db: AsyncSession = Depends(get_db),
     auth0_sub: str = Depends(get_current_user_sub)

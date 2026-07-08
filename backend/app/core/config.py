@@ -17,6 +17,10 @@ class Settings(BaseSettings):
     GEMINI_MODEL_NAME: str
     GEMINI_BASE_URL: str | None = None
 
+    # Ollama (local fallback used when Gemini errors out, e.g. rate limits)
+    OLLAMA_BASE_URL: str = "http://localhost:11434"
+    OLLAMA_MODEL_NAME: str = "llama3.1:8b"
+
     # Langfuse
     LANGFUSE_PUBLIC_KEY: str | None = None
     LANGFUSE_SECRET_KEY: str | None = None

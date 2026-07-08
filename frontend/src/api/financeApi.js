@@ -1,5 +1,16 @@
 import { apiClient } from "./client";
 
+// The backend returns 403 with a human-readable `detail` when the caller's Auth0
+// permissions don't include what a route requires (e.g. missing visit:access, or
+// carrying the no-chat:access restriction). Callers use this to distinguish a
+// permission denial from any other failure and surface the backend's own message.
+export function getAccessDeniedMessage(error) {
+  if (error?.response?.status === 403) {
+    return error.response.data?.detail || "You don't have access for this feature.";
+  }
+  return null;
+}
+
 export async function getDashboardSummary() {
   const { data } = await apiClient.get("/finance/dashboard");
   return data;

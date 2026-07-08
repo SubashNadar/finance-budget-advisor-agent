@@ -1,23 +1,29 @@
 :root {
-  --ink: #101C1A;
-  --ink-raised: #16231F;
-  --ink-line: #24322D;
-  --bone: #E8E1CF;
-  --bone-dim: #D9D0B8;
-  --teal: #3FA796;
-  --teal-dim: #2C7A6D;
-  --brick: #9C4A3B;
-  --brick-dim: #C97362;
-  --text-hi: #F3EFE3;
-  --text-lo: #9FADA8;
-  --text-on-bone: #1B2320;
-  --text-on-bone-lo: #5B6560;
+  --ink: #0A0E17;
+  --ink-raised: #121828;
+  --ink-raised-hover: #182036;
+  --ink-line: #232C42;
+  --bone: #F7F8FA;
+  --bone-dim: #E7EAF1;
+  --teal: #1FB6A4;
+  --teal-dim: #14887A;
+  --brick: #E5484D;
+  --brick-dim: #F5A3A6;
+  --amber: #F5A623;
+  --text-hi: #EDF1F7;
+  --text-lo: #8996B3;
+  --text-on-bone: #111827;
+  --text-on-bone-lo: #667085;
 
   --font-display: 'Space Grotesk', sans-serif;
   --font-body: 'Inter', sans-serif;
   --font-mono: 'IBM Plex Mono', monospace;
 
-  --radius: 3px;
+  --radius: 10px;
+  --radius-sm: 6px;
+
+  --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.35), 0 10px 30px -14px rgba(0, 0, 0, 0.55);
+  --shadow-raised: 0 4px 14px -4px rgba(0, 0, 0, 0.45);
 }
 
 * { box-sizing: border-box; }
@@ -90,4 +96,29 @@ input, textarea, select {
 ::-webkit-scrollbar-thumb {
   background: var(--ink-line);
   border-radius: 4px;
+}
+
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+
+.spinner {
+  display: inline-block;
+  border-radius: 50%;
+  border-style: solid;
+  border-color: currentColor;
+  border-right-color: transparent;
+  animation: spin 0.7s linear infinite;
+  flex-shrink: 0;
+}
+
+.authgate-grid {
+  display: grid;
+  grid-template-columns: 1.1fr 0.9fr;
+}
+
+@media (max-width: 720px) {
+  .authgate-grid {
+    grid-template-columns: 1fr;
+  }
 }

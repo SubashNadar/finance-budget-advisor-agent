@@ -1,7 +1,7 @@
 from fastapi import APIRouter, Depends
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.api.auth import get_current_user_sub
+from app.api.auth import get_current_user_sub, require_visit_access
 from app.core.database import get_db
 from app.repositories.expense import expense_repo
 from app.repositories.investment import investment_repo
@@ -9,7 +9,7 @@ from app.repositories.savings_goal import savings_goal_repo
 from app.repositories.user import user_repo
 from app.services.finance_summary import FinanceSummaryService
 
-router = APIRouter()
+router = APIRouter(dependencies=[Depends(require_visit_access)])
 
 async def get_user_or_404(db: AsyncSession, auth0_sub: str):
     user = await user_repo.get_by_auth0_sub(db, auth0_sub)

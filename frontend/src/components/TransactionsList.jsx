@@ -37,17 +37,18 @@ export default function TransactionsList({ transactions }) {
 }
 
 const styles = {
-  stack: { display: 'flex', flexDirection: 'column' },
+  stack: { display: 'flex', flexDirection: 'column', gap: 8 },
   stub: {
     background: 'var(--bone)',
     color: 'var(--text-on-bone)',
-    padding: '12px 16px',
+    borderRadius: 'var(--radius-sm)',
+    boxShadow: 'var(--shadow-card)',
+    padding: '13px 16px',
     display: 'flex',
     justifyContent: 'space-between',
     alignItems: 'center',
-    marginTop: 6,
   },
-  left: { display: 'flex', flexDirection: 'column', gap: 2 },
+  left: { display: 'flex', flexDirection: 'column', gap: 3 },
   merchant: { fontSize: 14, fontWeight: 600 },
   meta: { fontSize: 12, color: 'var(--text-on-bone-lo)' },
   amount: { fontSize: 15, fontWeight: 600 },

@@ -1,6 +1,7 @@
 import { useRef, useEffect, useState } from "react";
 import { Send } from "lucide-react";
-import { sendChatMessage } from "../api/financeApi";
+import { sendChatMessage, getAccessDeniedMessage } from "../api/financeApi";
+import Spinner from "./Spinner";
 
 export default function ChatPanel({ messages, setMessages }) {
   const [input, setInput] = useState("");
@@ -30,13 +31,14 @@ export default function ChatPanel({ messages, setMessages }) {
         { id: `a${Date.now()}`, role: "agent", content: reply },
       ]);
     } catch (error) {
-      console.error("Chat error:", error);
+      const accessDeniedMessage = getAccessDeniedMessage(error);
+      if (!accessDeniedMessage) console.error("Chat error:", error);
       setMessages((m) => [
         ...m,
         {
           id: `a${Date.now()}`,
           role: "agent",
-          content: "Sorry, I couldn't respond right now.",
+          content: accessDeniedMessage || "Sorry, I couldn't respond right now.",
         },
       ]);
     } finally {
@@ -80,9 +82,9 @@ export default function ChatPanel({ messages, setMessages }) {
         {pending && (
           <div style={styles.bubbleRow}>
             <div
-              style={{ ...styles.bubble, ...styles.bubbleAgent, opacity: 0.6 }}
+              style={{ ...styles.bubble, ...styles.bubbleAgent, ...styles.bubbleThinking }}
             >
-              thinking…
+              <Spinner size={12} color="var(--text-lo)" /> thinking…
             </div>
           </div>
         )}
@@ -98,11 +100,12 @@ export default function ChatPanel({ messages, setMessages }) {
           onKeyDown={handleKeyDown}
         />
         <button
-          style={styles.sendBtn}
+          style={{ ...styles.sendBtn, ...(pending ? styles.sendBtnDisabled : {}) }}
           onClick={handleSend}
+          disabled={pending}
           aria-label="Send message"
         >
-          <Send size={16} />
+          {pending ? <Spinner size={15} color="var(--ink)" /> : <Send size={16} />}
         </button>
       </div>
     </div>
@@ -157,6 +160,12 @@ const styles = {
     color: "var(--ink)",
     fontWeight: 500,
   },
+  bubbleThinking: {
+    display: "flex",
+    alignItems: "center",
+    gap: 8,
+    color: "var(--text-lo)",
+  },
   inputRow: {
     display: "flex",
     gap: 8,
@@ -179,10 +188,14 @@ const styles = {
     background: "var(--teal)",
     color: "var(--ink)",
     border: "none",
-    borderRadius: "var(--radius)",
-    width: 40,
+    borderRadius: "var(--radius-sm)",
+    width: 42,
     display: "flex",
     alignItems: "center",
     justifyContent: "center",
+  },
+  sendBtnDisabled: {
+    opacity: 0.7,
+    cursor: "wait",
   },
 };

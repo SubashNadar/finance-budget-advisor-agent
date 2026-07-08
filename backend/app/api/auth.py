@@ -45,9 +45,10 @@ async def verify_token(auth: HTTPAuthorizationCredentials = Depends(auth_scheme)
     """
     token = auth.credentials
     if not settings.AUTH0_DOMAIN or not settings.AUTH0_AUDIENCE:
-        # For local development if Auth0 isn't fully configured
-        return {"sub": "auth0|test_user"}
-        
+        # For local development if Auth0 isn't fully configured - grant full access
+        # so the mock-auth dev path isn't blocked by the permission gates below.
+        return {"sub": "auth0|test_user", "permissions": ["all:access"]}
+
     try:
         rsa_key = get_auth0_public_key(token)
         if rsa_key:
@@ -83,6 +84,39 @@ async def get_current_user_sub(token_payload: dict = Depends(verify_token)) -> s
             detail="Invalid token payload: missing sub.",
         )
     return sub
+
+
+ACCESS_DENIED_MESSAGE = (
+    "You don't have access for this feature. Please email admin@finplanner.com to request access, "
+    "and wait for a response."
+)
+
+
+async def get_current_user_permissions(token_payload: dict = Depends(verify_token)) -> set:
+    """
+    Returns the RBAC permissions embedded in the Auth0 access token (the `permissions`
+    claim, populated when RBAC + "Add Permissions in the Access Token" are enabled on
+    the Auth0 API). Empty set if the token carries none.
+    """
+    return set(token_payload.get("permissions") or [])
+
+
+async def require_visit_access(permissions: set = Depends(get_current_user_permissions)) -> None:
+    """
+    Gates login/dashboard/log-entry access. Requires `visit:access` (or the `all:access`
+    super-permission, which bypasses every gate).
+    """
+    if not (permissions & {"visit:access", "all:access"}):
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=ACCESS_DENIED_MESSAGE)
+
+
+async def require_chat_access(permissions: set = Depends(get_current_user_permissions)) -> None:
+    """
+    Gates the AI chat assistant. Requires the `chat:access` permission (or the `all:access`
+    super-permission). If neither is present, chat is denied.
+    """
+    if not (permissions & {"chat:access", "all:access"}):
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=ACCESS_DENIED_MESSAGE)
 
 @router.get("/validate")
 async def validate(token_payload: dict = Depends(verify_token)):

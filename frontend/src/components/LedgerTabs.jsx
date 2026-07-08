@@ -21,15 +21,16 @@ export default function LedgerTabs({ active, onChange }) {
 }
 
 const styles = {
-  wrap: { display: 'flex', gap: 4, borderBottom: '1px solid var(--ink-line)', marginBottom: 16 },
+  wrap: { display: 'flex', gap: 4, borderBottom: '1px solid var(--ink-line)', marginBottom: 18 },
   tab: {
     background: 'none',
     border: 'none',
-    padding: '8px 4px',
-    marginRight: 20,
+    padding: '8px 4px 12px',
+    marginRight: 24,
     fontSize: 13.5,
     fontFamily: 'var(--font-display)',
     fontWeight: 500,
+    transition: 'color 150ms ease',
   },
   index: { color: 'var(--teal)', marginRight: 4, fontSize: 11 },
 };

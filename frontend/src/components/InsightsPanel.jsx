@@ -1,7 +1,7 @@
 import { PieChart, Pie, Cell, ResponsiveContainer, Tooltip } from 'recharts';
 import { AlertTriangle } from 'lucide-react';
 
-const COLORS = ['#3FA796', '#E8E1CF', '#9C4A3B', '#6B8F87', '#C9BF9F', '#4A6B63', '#B5533C'];
+const COLORS = ['#1FB6A4', '#F5A623', '#6C8EF5', '#E5484D', '#8B96B3', '#14887A', '#C084F5'];
 
 export default function InsightsPanel({ insights }) {
   if (!insights) return null;
@@ -75,7 +75,8 @@ const styles = {
     background: 'var(--ink-raised)',
     border: '1px solid var(--ink-line)',
     borderRadius: 'var(--radius)',
-    padding: 16,
+    boxShadow: 'var(--shadow-card)',
+    padding: 18,
   },
   chartRow: { display: 'flex', gap: 16, alignItems: 'center' },
   legend: { flex: 1, display: 'flex', flexDirection: 'column', gap: 6 },
@@ -97,10 +98,10 @@ const styles = {
     display: 'flex',
     alignItems: 'center',
     gap: 8,
-    background: 'rgba(156,74,59,0.12)',
-    border: '1px solid rgba(156,74,59,0.35)',
-    borderRadius: 'var(--radius)',
-    padding: '8px 12px',
+    background: 'rgba(229,72,77,0.12)',
+    border: '1px solid rgba(229,72,77,0.35)',
+    borderRadius: 'var(--radius-sm)',
+    padding: '9px 12px',
   },
   alertText: { fontSize: 13, color: 'var(--brick-dim)' },
 };
