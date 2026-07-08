@@ -1,16 +1,49 @@
-import json
 import logging
-from typing import Dict, Any
+from dataclasses import dataclass
+
+from langchain_core.messages import HumanMessage
 from langchain_google_genai import ChatGoogleGenerativeAI
 from langgraph.prebuilt import create_react_agent
-from langchain_core.messages import HumanMessage
-from langchain_core.output_parsers import PydanticOutputParser
-from app.core.config import settings
+from sqlalchemy.ext.asyncio import async_sessionmaker
+
 from app.ai.prompts import PromptService
 from app.ai.tool_registry import FINANCE_TOOLS
-from app.ai.output_parser import AgentOutput
+from app.core.config import settings
+from app.core.database import AsyncSessionLocal
 
 logger = logging.getLogger(__name__)
+
+NATURAL_LANGUAGE_INSTRUCTION = (
+    "Respond with a single natural, conversational plain-text reply for the user to read. "
+    "Never output raw JSON, code blocks, or structured data as your reply - if you called a tool, "
+    "just describe in plain sentences what you did and why."
+)
+
+
+def _extract_text(content) -> str:
+    """
+    ChatGoogleGenerativeAI messages can return `content` as a plain string or as a list of
+    content blocks (e.g. [{"type": "text", "text": "...", "extras": {...}}]). Pull out just
+    the human-readable text, ignoring non-text blocks and metadata like thought signatures.
+    """
+    if isinstance(content, str):
+        return content
+    if isinstance(content, list):
+        parts = [
+            block.get("text", "") for block in content
+            if isinstance(block, dict) and block.get("type") == "text"
+        ]
+        return "".join(parts).strip()
+    return str(content)
+
+
+@dataclass
+class AgentContext:
+    """Per-request context threaded through a single agent turn's tool calls."""
+    user_id: int
+    preferred_currency: str
+    db_session_factory: async_sessionmaker
+
 
 class FinanceAgent:
     def __init__(self):
@@ -20,12 +53,19 @@ class FinanceAgent:
             temperature=0,
             convert_system_message_to_human=False
         )
-        self.parser = PydanticOutputParser(pydantic_object=AgentOutput)
-        self.agent = create_react_agent(self.llm, FINANCE_TOOLS)
+        self.agent = create_react_agent(self.llm, FINANCE_TOOLS, context_schema=AgentContext)
 
-    async def process_message(self, user_input: str, memory_context: str, preferred_currency: str, preferred_country: str) -> str:
+    async def process_message(
+        self,
+        user_input: str,
+        memory_context: str,
+        preferred_currency: str,
+        preferred_country: str,
+        user_id: int,
+        financial_summary: str,
+    ) -> str:
         """
-        Process the user's natural language input, execute tools if necessary, 
+        Process the user's natural language input, execute tools if necessary,
         and return conversational advice and hints.
         """
         system_prompt = PromptService.get_finance_system_prompt(
@@ -33,16 +73,57 @@ class FinanceAgent:
             preferred_country=preferred_country,
             memory_context=memory_context
         )
-        
-        augmented_input = f"{system_prompt}\n\nUser Message:\n{user_input}\n\nProvide personalized hints and suggestions."
-        
+
+        augmented_input = (
+            f"{system_prompt}\n\n"
+            f"User's Current Financial Snapshot:\n{financial_summary}\n\n"
+            f"User Message:\n{user_input}\n\nProvide personalized hints and suggestions.\n\n"
+            f"{NATURAL_LANGUAGE_INSTRUCTION}"
+        )
+
+        context = AgentContext(
+            user_id=user_id, preferred_currency=preferred_currency, db_session_factory=AsyncSessionLocal
+        )
+
         try:
-            result = await self.agent.ainvoke({"messages": [HumanMessage(content=augmented_input)]})
-            output_msg = result["messages"][-1].content
-            return str(output_msg)
+            result = await self.agent.ainvoke({"messages": [HumanMessage(content=augmented_input)]}, context=context)
+            return _extract_text(result["messages"][-1].content)
 
         except Exception as e:
             logger.error(f"Failed to process message: {e}")
             return "I'm sorry, but I encountered an error while trying to generate advice. Please try again."
+
+    async def generate_greeting(
+        self, user_id: int, preferred_currency: str, preferred_country: str, financial_summary: str
+    ) -> str:
+        """
+        Produce a one-time, data-aware greeting summarizing the user's current financial snapshot.
+        Triggered by the frontend once per login session, not by a user-typed message.
+        """
+        system_prompt = PromptService.get_finance_system_prompt(
+            preferred_currency=preferred_currency,
+            preferred_country=preferred_country,
+            memory_context="No previous conversation history found."
+        )
+
+        instruction = (
+            f"{system_prompt}\n\n"
+            f"User's Current Financial Snapshot:\n{financial_summary}\n\n"
+            "This is the start of a new session. Greet the user warmly, summarize their financial "
+            "snapshot above in a couple of natural sentences, and invite them to share more or ask a question.\n\n"
+            f"{NATURAL_LANGUAGE_INSTRUCTION}"
+        )
+
+        context = AgentContext(
+            user_id=user_id, preferred_currency=preferred_currency, db_session_factory=AsyncSessionLocal
+        )
+
+        try:
+            result = await self.agent.ainvoke({"messages": [HumanMessage(content=instruction)]}, context=context)
+            return _extract_text(result["messages"][-1].content)
+        except Exception as e:
+            logger.error(f"Failed to generate greeting: {e}")
+            return "Welcome back! Ask me anything about your finances."
+
 
 finance_agent = FinanceAgent()

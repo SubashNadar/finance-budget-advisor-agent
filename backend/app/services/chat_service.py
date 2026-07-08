@@ -1,11 +1,12 @@
 import logging
+
 from sqlalchemy.ext.asyncio import AsyncSession
+
 from app.ai.finance_agent import finance_agent
 from app.ai.memory import AIMemoryManager
+from app.repositories.conversation_history import conversation_history_repo
 from app.repositories.user import user_repo
-from app.repositories.expense import expense_repo
-from app.repositories.investment import investment_repo
-from app.repositories.savings_goal import savings_goal_repo
+from app.services.finance_summary import FinanceSummaryService
 
 logger = logging.getLogger(__name__)
 
@@ -20,18 +21,50 @@ class ChatService:
 
         # Load context
         memory_context = await AIMemoryManager.load_session_memory(db, user_id=user.id)
-        
+        summary = await FinanceSummaryService.build_summary(db, user.id)
+        financial_summary = FinanceSummaryService.to_prompt_text(summary)
+
         # Call agent
         response_text = await finance_agent.process_message(
-            user_input=message, 
-            memory_context=memory_context, 
-            preferred_currency=user.preferred_currency, 
-            preferred_country=user.preferred_country
+            user_input=message,
+            memory_context=memory_context,
+            preferred_currency=user.preferred_currency,
+            preferred_country=user.preferred_country,
+            user_id=user.id,
+            financial_summary=financial_summary,
         )
-        
+
         # Save conversation memory
         await AIMemoryManager.save_interaction(
             db, user_id=user.id, user_input=message, assistant_response=response_text, metadata={}
         )
-        
+
         return response_text
+
+    @staticmethod
+    async def get_greeting(db: AsyncSession, auth0_sub: str) -> str:
+        """
+        Produce (and record) the once-per-session, data-aware greeting shown when the
+        chat panel is first opened after login.
+        """
+        user = await user_repo.get_by_auth0_sub(db, auth0_sub)
+        if not user:
+            user = await user_repo.create(db, obj_in={"auth0_sub": auth0_sub})
+
+        summary = await FinanceSummaryService.build_summary(db, user.id)
+        financial_summary = FinanceSummaryService.to_prompt_text(summary)
+
+        greeting_text = await finance_agent.generate_greeting(
+            user_id=user.id,
+            preferred_currency=user.preferred_currency,
+            preferred_country=user.preferred_country,
+            financial_summary=financial_summary,
+        )
+
+        # Assistant-only turn - no matching user message, so we call the repo directly
+        # rather than AIMemoryManager.save_interaction (which always writes a user+assistant pair).
+        await conversation_history_repo.create(
+            db, obj_in={"user_id": user.id, "role": "assistant", "content": greeting_text, "metadata_json": {}}
+        )
+
+        return greeting_text

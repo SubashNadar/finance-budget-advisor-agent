@@ -1,4 +1,4 @@
-const TABS = ['Transactions', 'Insights', 'Goals'];
+const TABS = ['Transactions', 'Investments', 'Goals'];
 
 export default function LedgerTabs({ active, onChange }) {
   return (

@@ -12,6 +12,7 @@ class Investment(Base):
     amount: Mapped[float] = mapped_column(Float, nullable=False)
     currency: Mapped[str] = mapped_column(String, nullable=False, default="USD")
     original_amount: Mapped[Optional[float]] = mapped_column(Float, nullable=True)
+    original_currency: Mapped[Optional[str]] = mapped_column(String, nullable=True)
     asset_name: Mapped[Optional[str]] = mapped_column(String, nullable=True) # e.g., Tesla
     notes: Mapped[Optional[str]] = mapped_column(String, nullable=True)
     date: Mapped[date] = mapped_column(Date, nullable=False, default=date.today)

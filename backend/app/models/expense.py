@@ -12,6 +12,7 @@ class Expense(Base):
     amount: Mapped[float] = mapped_column(Float, nullable=False)
     currency: Mapped[str] = mapped_column(String, nullable=False, default="USD")
     original_amount: Mapped[Optional[float]] = mapped_column(Float, nullable=True)
+    original_currency: Mapped[Optional[str]] = mapped_column(String, nullable=True)
     description: Mapped[Optional[str]] = mapped_column(String, nullable=True)
     category: Mapped[str] = mapped_column(String, nullable=False)
     merchant: Mapped[Optional[str]] = mapped_column(String, nullable=True)

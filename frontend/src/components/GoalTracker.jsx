@@ -1,5 +1,3 @@
-import { useState } from 'react';
-
 function monthsUntil(dateStr) {
   const now = new Date();
   const target = new Date(dateStr);
@@ -7,23 +5,19 @@ function monthsUntil(dateStr) {
   return Math.max(months, 1);
 }
 
-export default function GoalTracker({ goals, onAdd }) {
-  const [showForm, setShowForm] = useState(false);
-  const [name, setName] = useState('');
-  const [target, setTarget] = useState('');
-  const [targetDate, setTargetDate] = useState('');
+function symbolFor(currency) {
+  return { INR: '₹', USD: '$', EUR: '€', GBP: '£', JPY: '¥' }[currency] || currency;
+}
 
-  async function handleSubmit(e) {
-    e.preventDefault();
-    if (!name || !target || !targetDate) return;
-    await onAdd({ name, target, targetDate });
-    setName(''); setTarget(''); setTargetDate('');
-    setShowForm(false);
+export default function GoalTracker({ goals }) {
+  if (!goals.length) {
+    return <p style={styles.empty}>No savings goals yet — add one from the form above.</p>;
   }
 
   return (
     <div style={styles.wrap}>
       {goals.map((g) => {
+        const sym = symbolFor(g.currency);
         const pct = Math.min(100, Math.round((g.saved / g.target) * 100));
         const remaining = g.target - g.saved;
         const months = monthsUntil(g.targetDate);
@@ -32,35 +26,22 @@ export default function GoalTracker({ goals, onAdd }) {
           <div key={g.id} style={styles.card}>
             <div style={styles.cardHeader}>
               <span style={styles.goalName}>{g.name}</span>
-              <span className="mono" style={styles.goalPct}>{pct}%</span>
+              <span className="mono" style={styles.goalPct}>~{pct}%</span>
             </div>
             <div style={styles.track}>
               <div style={{ ...styles.fill, width: `${pct}%` }} />
             </div>
             <div style={styles.cardFooter}>
               <span className="mono" style={styles.goalNums}>
-                ₹{g.saved.toLocaleString('en-IN')} / ₹{g.target.toLocaleString('en-IN')}
+                ~{sym}{g.saved.toLocaleString('en-IN')} / {sym}{g.target.toLocaleString('en-IN')} (estimated)
               </span>
               <span style={styles.goalHint}>
-                ₹{perMonth.toLocaleString('en-IN')}/mo to reach it by {g.targetDate}
+                {sym}{perMonth.toLocaleString('en-IN')}/mo to reach it by {g.targetDate}
               </span>
             </div>
           </div>
         );
       })}
-
-      {showForm ? (
-        <form onSubmit={handleSubmit} style={styles.form}>
-          <input style={styles.input} placeholder="Goal name" value={name} onChange={(e) => setName(e.target.value)} />
-          <div style={{ display: 'flex', gap: 8 }}>
-            <input className="mono" style={styles.input} type="number" placeholder="Target ₹" value={target} onChange={(e) => setTarget(e.target.value)} />
-            <input className="mono" style={styles.input} type="date" value={targetDate} onChange={(e) => setTargetDate(e.target.value)} />
-          </div>
-          <button type="submit" style={styles.saveBtn}>Set goal</button>
-        </form>
-      ) : (
-        <button style={styles.newBtn} onClick={() => setShowForm(true)}>+ New savings goal</button>
-      )}
     </div>
   );
 }
@@ -81,8 +62,5 @@ const styles = {
   cardFooter: { display: 'flex', flexDirection: 'column', gap: 3, marginTop: 8 },
   goalNums: { fontSize: 12.5, color: 'var(--text-hi)' },
   goalHint: { fontSize: 11.5, color: 'var(--text-lo)' },
-  form: { display: 'flex', flexDirection: 'column', gap: 8, background: 'var(--ink-raised)', border: '1px solid var(--ink-line)', borderRadius: 'var(--radius)', padding: 14 },
-  input: { flex: 1, background: 'var(--ink)', border: '1px solid var(--ink-line)', borderRadius: 2, color: 'var(--text-hi)', padding: '7px 8px', fontSize: 13 },
-  saveBtn: { background: 'var(--teal)', color: 'var(--ink)', border: 'none', borderRadius: 2, padding: '8px 0', fontSize: 13, fontWeight: 600, fontFamily: 'var(--font-display)' },
-  newBtn: { background: 'transparent', border: '1px dashed var(--ink-line)', color: 'var(--text-lo)', borderRadius: 'var(--radius)', padding: '10px 0', fontSize: 13 },
+  empty: { color: 'var(--text-lo)', fontSize: 13.5, padding: '20px 4px' },
 };

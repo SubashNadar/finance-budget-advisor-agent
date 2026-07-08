@@ -20,3 +20,25 @@ dependencies = [
     "tenacity>=9.1.4",
     "httpx>=0.28.1",
 ]
+
+[dependency-groups]
+dev = [
+    "pytest>=9.1.1",
+    "pytest-asyncio>=1.4.0",
+    "ruff>=0.15.20",
+]
+
+[tool.ruff]
+line-length = 120
+target-version = "py314"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP"]
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+testpaths = ["tests"]
+markers = [
+    "external: hits a real external service (Gemini, Langfuse, ExchangeRate API, Open-Meteo) - costs time/quota",
+]
+

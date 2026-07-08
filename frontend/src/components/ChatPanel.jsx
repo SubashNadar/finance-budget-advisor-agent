@@ -1,15 +1,8 @@
-import { useState, useRef, useEffect } from "react";
+import { useRef, useEffect, useState } from "react";
 import { Send } from "lucide-react";
-import { sendChatMessage } from "../api/mockApi";
+import { sendChatMessage } from "../api/financeApi";
 
-export default function ChatPanel({ userName }) {
-  const [messages, setMessages] = useState([
-    {
-      id: "m0",
-      role: "agent",
-      content: `Hi ${userName || ""}. Tell me about a purchase, ask for a spending breakdown, or set up a savings goal — I'll keep track through the session.`,
-    },
-  ]);
+export default function ChatPanel({ messages, setMessages }) {
   const [input, setInput] = useState("");
   const [pending, setPending] = useState(false);
   const scrollRef = useRef(null);
@@ -31,7 +24,7 @@ export default function ChatPanel({ userName }) {
     setPending(true);
 
     try {
-      const reply = await sendChatMessage(text, messages);
+      const reply = await sendChatMessage(text);
       setMessages((m) => [
         ...m,
         { id: `a${Date.now()}`, role: "agent", content: reply },

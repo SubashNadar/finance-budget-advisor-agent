@@ -1,11 +1,13 @@
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends
 from sqlalchemy.ext.asyncio import AsyncSession
-from app.core.database import get_db
+
 from app.api.auth import get_current_user_sub
-from app.repositories.user import user_repo
+from app.core.database import get_db
 from app.repositories.expense import expense_repo
 from app.repositories.investment import investment_repo
 from app.repositories.savings_goal import savings_goal_repo
+from app.repositories.user import user_repo
+from app.services.finance_summary import FinanceSummaryService
 
 router = APIRouter()
 
@@ -21,28 +23,7 @@ async def get_dashboard(
     auth0_sub: str = Depends(get_current_user_sub)
 ):
     user = await get_user_or_404(db, auth0_sub)
-    expenses = await expense_repo.get_by_user(db, user.id)
-    investments = await investment_repo.get_by_user(db, user.id)
-    
-    total_expenses = sum(e.amount for e in expenses if e.intent == "expense")
-    total_income = sum(e.amount for e in expenses if e.intent == "income")
-    total_investments = sum(i.amount for i in investments)
-    
-    # Group and sum expenses by category
-    categories_dict = {}
-    for e in expenses:
-        if e.intent == "expense" and e.category:
-            categories_dict[e.category] = categories_dict.get(e.category, 0.0) + float(e.amount)
-    
-    categories = [{"name": cat, "amount": amt} for cat, amt in categories_dict.items()]
-    
-    return {
-        "balance": total_income - total_expenses,
-        "expenses": total_expenses,
-        "income": total_income,
-        "investments": total_investments,
-        "categories": categories
-    }
+    return await FinanceSummaryService.build_summary(db, user.id)
 
 @router.get("/expenses")
 async def get_expenses(
@@ -83,6 +64,7 @@ async def get_profile(
     }
 
 from app.schemas.finance import ExpenseCreate, InvestmentCreate, SavingsGoalCreate
+
 
 @router.post("/expenses")
 async def create_expense(

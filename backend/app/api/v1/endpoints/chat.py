@@ -25,3 +25,18 @@ async def chat_with_agent(
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
 
+@router.post("/greeting", response_model=ChatResponse)
+async def get_chat_greeting(
+    db: AsyncSession = Depends(get_db),
+    auth0_sub: str = Depends(get_current_user_sub)
+):
+    """
+    Called once per login session by the frontend, right before the chat panel first opens,
+    to produce a data-aware greeting summarizing the user's current financial picture.
+    """
+    try:
+        greeting_text = await ChatService.get_greeting(db, auth0_sub)
+        return ChatResponse(response=greeting_text)
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
