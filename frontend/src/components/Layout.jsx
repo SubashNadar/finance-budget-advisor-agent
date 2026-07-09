@@ -6,6 +6,7 @@ import LedgerTabs from "./LedgerTabs";
 import TransactionForm from "./TransactionForm";
 import TransactionsList from "./TransactionsList";
 import InsightsPanel from "./InsightsPanel";
+import IncomeBreakdownChart from "./IncomeBreakdownChart";
 import GoalTracker from "./GoalTracker";
 import AuthGate from "./AuthGate";
 import Spinner, { SpinnerRow } from "./Spinner";
@@ -17,26 +18,16 @@ import {
   addExpense,
   addInvestment,
   addSavingsGoal,
+  contributeSavingsGoal,
   getChatGreeting,
   getAccessDeniedMessage,
 } from "../api/financeApi";
 
-function estimateSaved(goal) {
-  const created = new Date(goal.created_at);
-  const now = new Date();
-  const monthsElapsed = Math.max(
-    0,
-    (now.getFullYear() - created.getFullYear()) * 12 + (now.getMonth() - created.getMonth())
-  );
-  const monthly = goal.monthly_required || 0;
-  return Math.min(goal.goal_amount, monthly * monthsElapsed);
-}
-
-function computeAlerts(categories, totalExpenses) {
-  if (!totalExpenses) return [];
+function computeAlerts(categories, totalIncome) {
+  if (!totalIncome) return [];
   return categories
-    .filter((c) => c.amount / totalExpenses > 0.3)
-    .map((c) => `${c.category} is over 30% of your total spending — worth a closer look.`);
+    .filter((c) => c.amount / totalIncome > 0.3)
+    .map((c) => `${c.category} is over 30% of your income — worth a closer look.`);
 }
 
 export default function Layout() {
@@ -158,6 +149,11 @@ export default function Layout() {
     await refresh();
   }
 
+  async function handleContributeToGoal(goalId, amount) {
+    await contributeSavingsGoal(goalId, amount);
+    await refresh();
+  }
+
   if (isLoading) {
     return <div style={styles.loading}>Loading…</div>;
   }
@@ -196,15 +192,17 @@ export default function Layout() {
     id: g.id,
     name: g.notes || "Savings goal",
     target: g.goal_amount,
-    saved: estimateSaved(g),
+    saved: g.current_amount,
     targetDate: g.target_date,
     currency: g.currency,
   }));
-  const insights = summary && {
-    byCategory: mappedCategories,
-    total: summary.expenses,
-    alerts: computeAlerts(mappedCategories, summary.expenses),
-  };
+  const alerts = summary ? computeAlerts(mappedCategories, summary.income) : [];
+  const incomeBreakdown = summary && [
+    { name: "Expenses", value: summary.expenses },
+    { name: "Investments", value: summary.investments },
+    { name: "Savings", value: summary.savings_contributions },
+    { name: "Remaining balance", value: Math.max(summary.balance, 0) },
+  ].filter((slice) => slice.value > 0);
 
   return (
     <div style={styles.shell}>
@@ -244,8 +242,11 @@ export default function Layout() {
 
         {summaryLoading ? (
           <SpinnerRow label="Loading spending insights…" />
-        ) : insights && insights.byCategory.length > 0 ? (
-          <InsightsPanel insights={insights} />
+        ) : incomeBreakdown && incomeBreakdown.length > 0 ? (
+          <>
+            <IncomeBreakdownChart data={incomeBreakdown} />
+            <InsightsPanel alerts={alerts} />
+          </>
         ) : (
           <p style={styles.empty}>Log an expense to see your spending breakdown here.</p>
         )}
@@ -269,7 +270,11 @@ export default function Layout() {
         {tab === "Goals" && (
           <>
             <TransactionForm type="goal" onAdd={handleAddSavingsGoal} />
-            {goalsLoading ? <SpinnerRow label="Loading savings goals…" /> : <GoalTracker goals={mappedGoals} />}
+            {goalsLoading ? (
+              <SpinnerRow label="Loading savings goals…" />
+            ) : (
+              <GoalTracker goals={mappedGoals} onContribute={handleContributeToGoal} />
+            )}
           </>
         )}
       </div>

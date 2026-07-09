@@ -3,6 +3,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.auth import get_current_user_sub, require_visit_access
 from app.core.database import get_db
+from app.core.exceptions import NotFoundException
 from app.repositories.expense import expense_repo
 from app.repositories.investment import investment_repo
 from app.repositories.savings_goal import savings_goal_repo
@@ -63,7 +64,7 @@ async def get_profile(
         "preferred_country": user.preferred_country
     }
 
-from app.schemas.finance import ExpenseCreate, InvestmentCreate, SavingsGoalCreate
+from app.schemas.finance import ExpenseCreate, InvestmentCreate, SavingsGoalCreate, SavingsGoalContribute
 
 
 @router.post("/expenses")
@@ -119,3 +120,21 @@ async def create_savings_goal(
         "notes": savings_data.notes
     })
     return new_goal
+
+@router.post("/savings/{goal_id}/contribute")
+async def contribute_to_savings_goal(
+    goal_id: int,
+    contribution: SavingsGoalContribute,
+    db: AsyncSession = Depends(get_db),
+    auth0_sub: str = Depends(get_current_user_sub)
+):
+    user = await get_user_or_404(db, auth0_sub)
+    goal = await savings_goal_repo.get(db, id=goal_id)
+    if not goal or goal.user_id != user.id:
+        raise NotFoundException("Savings goal")
+    updated_goal = await savings_goal_repo.update(
+        db,
+        db_obj=goal,
+        obj_in={"current_amount": goal.current_amount + contribution.amount}
+    )
+    return updated_goal

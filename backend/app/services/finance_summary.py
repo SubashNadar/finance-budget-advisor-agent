@@ -19,6 +19,7 @@ class FinanceSummaryService:
         total_expenses = sum(e.amount for e in expenses if e.intent == "expense")
         total_income = sum(e.amount for e in expenses if e.intent == "income")
         total_investments = sum(i.amount for i in investments)
+        total_savings_contributions = sum(g.current_amount for g in savings_goals)
 
         categories_dict = {}
         for e in expenses:
@@ -29,8 +30,10 @@ class FinanceSummaryService:
 
         goals = [
             {
+                "id": g.id,
                 "name": g.notes,
                 "goal_amount": g.goal_amount,
+                "current_amount": g.current_amount,
                 "currency": g.currency,
                 "target_date": g.target_date.isoformat(),
                 "monthly_required": g.monthly_required,
@@ -40,10 +43,11 @@ class FinanceSummaryService:
         ]
 
         return {
-            "balance": total_income - total_expenses,
+            "balance": total_income - total_expenses - total_investments - total_savings_contributions,
             "expenses": total_expenses,
             "income": total_income,
             "investments": total_investments,
+            "savings_contributions": total_savings_contributions,
             "categories": categories,
             "savings_goals": goals,
         }
@@ -56,6 +60,7 @@ class FinanceSummaryService:
             f"Total income: {summary['income']:.2f}",
             f"Total expenses: {summary['expenses']:.2f}",
             f"Total investments: {summary['investments']:.2f}",
+            f"Total saved toward goals: {summary['savings_contributions']:.2f}",
         ]
 
         if summary["categories"]:

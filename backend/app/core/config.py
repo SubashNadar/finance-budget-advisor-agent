@@ -17,7 +17,15 @@ class Settings(BaseSettings):
     GEMINI_MODEL_NAME: str
     GEMINI_BASE_URL: str | None = None
 
-    # Ollama (local fallback used when Gemini errors out, e.g. rate limits)
+    # Groq (first cloud fallback used when Gemini errors out, e.g. rate limits)
+    GROQ_API_KEY: str | None = None
+    GROQ_MODEL_NAME: str = "llama-3.3-70b-versatile"
+
+    # Nvidia NIM (second cloud fallback, tried when Gemini and Groq both fail)
+    NVIDIA_API_KEY: str | None = None
+    NVIDIA_MODEL_NAME: str = "meta/llama-3.1-70b-instruct"
+
+    # Ollama (last-resort local fallback, tried when Gemini and all cloud fallbacks fail)
     OLLAMA_BASE_URL: str = "http://localhost:11434"
     OLLAMA_MODEL_NAME: str = "llama3.1:8b"
 

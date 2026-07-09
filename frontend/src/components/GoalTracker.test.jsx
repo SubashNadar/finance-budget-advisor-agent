@@ -8,15 +8,14 @@ describe('GoalTracker', () => {
     expect(screen.getByText(/no savings goals yet/i)).toBeInTheDocument();
   });
 
-  it('renders a goal card with its estimated progress percentage', () => {
+  it('renders a goal card with its progress percentage', () => {
     const goals = [
       { id: 1, name: 'Vacation fund', target: 1000, saved: 250, targetDate: '2027-01-01', currency: 'USD' },
     ];
     render(<GoalTracker goals={goals} />);
 
     expect(screen.getByText('Vacation fund')).toBeInTheDocument();
-    expect(screen.getByText('~25%')).toBeInTheDocument();
-    expect(screen.getByText(/estimated/i)).toBeInTheDocument();
+    expect(screen.getByText('25%')).toBeInTheDocument();
   });
 
   it('caps progress at 100% even if saved exceeds target', () => {
@@ -24,7 +23,7 @@ describe('GoalTracker', () => {
       { id: 1, name: 'Overfunded', target: 100, saved: 500, targetDate: '2027-01-01', currency: 'USD' },
     ];
     render(<GoalTracker goals={goals} />);
-    expect(screen.getByText('~100%')).toBeInTheDocument();
+    expect(screen.getByText('100%')).toBeInTheDocument();
   });
 
   it('renders one card per goal', () => {

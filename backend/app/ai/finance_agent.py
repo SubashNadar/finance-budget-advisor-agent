@@ -3,8 +3,12 @@ from dataclasses import dataclass
 
 from langchain_core.messages import HumanMessage
 from langchain_google_genai import ChatGoogleGenerativeAI
+from langchain_groq import ChatGroq
+from langchain_nvidia_ai_endpoints import ChatNVIDIA
 from langchain_ollama import ChatOllama
+from langgraph.graph.state import CompiledStateGraph
 from langgraph.prebuilt import create_react_agent
+from pydantic import SecretStr
 from sqlalchemy.ext.asyncio import async_sessionmaker
 
 from app.ai.prompts import PromptService
@@ -54,29 +58,58 @@ class FinanceAgent:
             temperature=0,
             convert_system_message_to_human=False
         )
-        self.agent = create_react_agent(self.llm, FINANCE_TOOLS, context_schema=AgentContext)
 
-        # Local fallback used when Gemini errors out (rate limits, network issues, etc.)
-        # so the app keeps responding without depending on live Gemini quota.
+        # Fallback chain tried in order when Gemini errors out (rate limits, network issues,
+        # etc.): Groq and Nvidia NIM are cloud API-key fallbacks and are only added if their
+        # key is configured; Ollama is always last since it needs no API key and keeps the
+        # app responding even with no internet access at all.
+        self._tiers: list[tuple[str, CompiledStateGraph]] = [
+            ("Gemini", create_react_agent(self.llm, FINANCE_TOOLS, context_schema=AgentContext)),
+        ]
+
+        if settings.GROQ_API_KEY:
+            groq_llm = ChatGroq(
+                model=settings.GROQ_MODEL_NAME,
+                api_key=SecretStr(settings.GROQ_API_KEY),
+                temperature=0,
+            )
+            self._tiers.append(("Groq", create_react_agent(groq_llm, FINANCE_TOOLS, context_schema=AgentContext)))
+
+        if settings.NVIDIA_API_KEY:
+            nvidia_llm = ChatNVIDIA(
+                model=settings.NVIDIA_MODEL_NAME,
+                api_key=settings.NVIDIA_API_KEY,
+                temperature=0,
+            )
+            self._tiers.append(
+                ("Nvidia NIM", create_react_agent(nvidia_llm, FINANCE_TOOLS, context_schema=AgentContext))
+            )
+
         self.fallback_llm = ChatOllama(
             base_url=settings.OLLAMA_BASE_URL,
             model=settings.OLLAMA_MODEL_NAME,
             temperature=0,
         )
         self.fallback_agent = create_react_agent(self.fallback_llm, FINANCE_TOOLS, context_schema=AgentContext)
+        self._tiers.append(("Ollama", self.fallback_agent))
 
     async def _invoke(self, messages: list, context: AgentContext) -> str:
         """
-        Run one agent turn against Gemini; on any failure, transparently retry the same
-        messages/context against a local Ollama model rather than surfacing the error.
+        Run one agent turn, trying each configured LLM tier in order (Gemini, then any
+        configured cloud fallbacks, then local Ollama last) until one succeeds. Only the
+        final tier's exception propagates.
         """
-        try:
-            result = await self.agent.ainvoke({"messages": messages}, context=context)
-            return _extract_text(result["messages"][-1].content)
-        except Exception as e:
-            logger.warning(f"Gemini call failed, falling back to local Ollama ({settings.OLLAMA_MODEL_NAME}): {e}")
-            result = await self.fallback_agent.ainvoke({"messages": messages}, context=context)
-            return _extract_text(result["messages"][-1].content)
+        for i, (name, agent) in enumerate(self._tiers):
+            try:
+                result = await agent.ainvoke({"messages": messages}, context=context)
+                return _extract_text(result["messages"][-1].content)
+            except Exception as e:
+                is_last = i == len(self._tiers) - 1
+                if is_last:
+                    raise
+                next_name = self._tiers[i + 1][0]
+                logger.warning(f"{name} call failed, falling back to {next_name}: {e}")
+        raise RuntimeError("_invoke: no LLM tiers configured")
 
     async def process_message(
         self,
@@ -111,7 +144,7 @@ class FinanceAgent:
         try:
             return await self._invoke([HumanMessage(content=augmented_input)], context)
         except Exception as e:
-            logger.error(f"Failed to process message on both Gemini and the local Ollama fallback: {e}")
+            logger.error(f"Failed to process message on every configured LLM tier: {e}")
             return "I'm sorry, but I encountered an error while trying to generate advice. Please try again."
 
     async def generate_greeting(
@@ -142,7 +175,7 @@ class FinanceAgent:
         try:
             return await self._invoke([HumanMessage(content=instruction)], context)
         except Exception as e:
-            logger.error(f"Failed to generate greeting on both Gemini and the local Ollama fallback: {e}")
+            logger.error(f"Failed to generate greeting on every configured LLM tier: {e}")
             return "Welcome back! Ask me anything about your finances."
 
 

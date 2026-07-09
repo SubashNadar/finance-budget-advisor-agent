@@ -46,6 +46,11 @@ export async function addSavingsGoal(payload) {
   return data;
 }
 
+export async function contributeSavingsGoal(goalId, amount) {
+  const { data } = await apiClient.post(`/finance/savings/${goalId}/contribute`, { amount });
+  return data;
+}
+
 export async function sendChatMessage(message) {
   const { data } = await apiClient.post("/chat/", { message });
   return data.response;

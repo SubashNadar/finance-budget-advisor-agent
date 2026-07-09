@@ -25,3 +25,6 @@ class SavingsGoalCreate(BaseModel):
     monthly_required: Optional[float] = None
     priority: Optional[str] = None
     notes: Optional[str] = None
+
+class SavingsGoalContribute(BaseModel):
+    amount: float = Field(..., gt=0)
