@@ -1,9 +1,10 @@
-from fastapi import APIRouter, Depends
+from datetime import date
+from fastapi import APIRouter, Depends, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.auth import get_current_user_sub, require_visit_access
 from app.core.database import get_db
-from app.core.exceptions import NotFoundException
+from app.core.exceptions import DomainException, NotFoundException
 from app.repositories.expense import expense_repo
 from app.repositories.investment import investment_repo
 from app.repositories.savings_goal import savings_goal_repo
@@ -93,6 +94,19 @@ async def create_investment(
     auth0_sub: str = Depends(get_current_user_sub)
 ):
     user = await get_user_or_404(db, auth0_sub)
+    duplicate = await investment_repo.find_duplicate(
+        db,
+        user.id,
+        investment_data.investment_type,
+        investment_data.amount,
+        investment_data.asset_name,
+        date.today(),
+    )
+    if duplicate:
+        raise DomainException(
+            detail="An investment with the same type, amount, and asset already exists for today.",
+            status_code=status.HTTP_409_CONFLICT,
+        )
     new_investment = await investment_repo.create(db, obj_in={
         "user_id": user.id,
         "investment_type": investment_data.investment_type,
@@ -110,6 +124,19 @@ async def create_savings_goal(
     auth0_sub: str = Depends(get_current_user_sub)
 ):
     user = await get_user_or_404(db, auth0_sub)
+    duplicate = await savings_goal_repo.find_duplicate(
+        db,
+        user.id,
+        savings_data.goal_amount,
+        savings_data.target_date,
+        savings_data.notes,
+        date.today(),
+    )
+    if duplicate:
+        raise DomainException(
+            detail="A savings goal with the same amount, target date, and name already exists for today.",
+            status_code=status.HTTP_409_CONFLICT,
+        )
     new_goal = await savings_goal_repo.create(db, obj_in={
         "user_id": user.id,
         "goal_amount": savings_data.goal_amount,

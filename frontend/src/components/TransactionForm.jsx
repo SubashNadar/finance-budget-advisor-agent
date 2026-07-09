@@ -15,6 +15,7 @@ const SUBMIT_LABELS = {
 
 export default function TransactionForm({ type, onAdd }) {
   const [submitting, setSubmitting] = useState(false);
+  const [error, setError] = useState(null);
 
   const [intent, setIntent] = useState('expense');
   const [category, setCategory] = useState('');
@@ -54,6 +55,7 @@ export default function TransactionForm({ type, onAdd }) {
     if (type === 'goal' && !targetDate) return;
 
     setSubmitting(true);
+    setError(null);
     try {
       if (type === 'expense') {
         await onAdd({
@@ -83,6 +85,8 @@ export default function TransactionForm({ type, onAdd }) {
       }
 
       resetFields();
+    } catch (err) {
+      setError(err?.response?.data?.detail || 'Something went wrong — please try again.');
     } finally {
       setSubmitting(false);
     }
@@ -239,6 +243,8 @@ export default function TransactionForm({ type, onAdd }) {
             </div>
           </div>
 
+      {error && <div style={styles.error}>{error}</div>}
+
       <button
         type="submit"
         style={{ ...styles.submitBtn, ...(submitting ? styles.submitBtnDisabled : {}) }}
@@ -338,5 +344,13 @@ const styles = {
   submitBtnDisabled: {
     opacity: 0.7,
     cursor: 'wait',
+  },
+  error: {
+    background: 'rgba(229,72,77,0.12)',
+    border: '1px solid rgba(229,72,77,0.35)',
+    borderRadius: 'var(--radius-sm)',
+    color: '#B4373C',
+    fontSize: 12.5,
+    padding: '9px 12px',
   },
 };
