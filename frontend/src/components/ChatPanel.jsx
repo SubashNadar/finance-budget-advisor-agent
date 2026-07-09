@@ -3,7 +3,7 @@ import { Send } from "lucide-react";
 import { sendChatMessage, getAccessDeniedMessage } from "../api/financeApi";
 import Spinner from "./Spinner";
 
-export default function ChatPanel({ messages, setMessages }) {
+export default function ChatPanel({ messages, setMessages, onMessageSent }) {
   const [input, setInput] = useState("");
   const [pending, setPending] = useState(false);
   const scrollRef = useRef(null);
@@ -30,6 +30,9 @@ export default function ChatPanel({ messages, setMessages }) {
         ...m,
         { id: `a${Date.now()}`, role: "agent", content: reply },
       ]);
+      // The agent may have silently written an expense/investment/goal as a tool
+      // call side effect - refetch the dashboard so it doesn't go stale until reload.
+      onMessageSent?.();
     } catch (error) {
       const accessDeniedMessage = getAccessDeniedMessage(error);
       if (!accessDeniedMessage) console.error("Chat error:", error);

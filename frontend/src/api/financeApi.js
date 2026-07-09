@@ -51,6 +51,16 @@ export async function contributeSavingsGoal(goalId, amount) {
   return data;
 }
 
+export async function getProfile() {
+  const { data } = await apiClient.get("/finance/profile");
+  return data;
+}
+
+export async function updateProfileLocation(countryCode) {
+  const { data } = await apiClient.post("/finance/profile/location", { country_code: countryCode });
+  return data;
+}
+
 export async function sendChatMessage(message) {
   const { data } = await apiClient.post("/chat/", { message });
   return data.response;

@@ -9,12 +9,14 @@ import InsightsPanel from "./InsightsPanel";
 import IncomeBreakdownChart from "./IncomeBreakdownChart";
 import GoalTracker from "./GoalTracker";
 import AuthGate from "./AuthGate";
+import LocationPrompt from "./LocationPrompt";
 import Spinner, { SpinnerRow } from "./Spinner";
 import {
   getDashboardSummary,
   getExpenses,
   getInvestments,
   getSavingsGoals,
+  getProfile,
   addExpense,
   addInvestment,
   addSavingsGoal,
@@ -37,9 +39,9 @@ export default function Layout() {
   const [expenses, setExpenses] = useState([]);
   const [investments, setInvestments] = useState([]);
   const [goals, setGoals] = useState([]);
+  const [profile, setProfile] = useState(null);
   const [chatOpen, setChatOpen] = useState(false);
   const [chatMessages, setChatMessages] = useState([]);
-  const [greeted, setGreeted] = useState(false);
   const [accessDenied, setAccessDenied] = useState(null);
 
   const [summaryLoading, setSummaryLoading] = useState(true);
@@ -97,6 +99,14 @@ export default function Layout() {
     }
   }, []);
 
+  const loadProfile = useCallback(async () => {
+    try {
+      setProfile(await getProfile());
+    } catch (error) {
+      reportError(error);
+    }
+  }, []);
+
   // Each section fetches and loads independently so one slow/failing call
   // doesn't block the others from rendering their own data or spinner.
   const refresh = useCallback(() => {
@@ -107,31 +117,29 @@ export default function Layout() {
   }, [loadSummary, loadExpenses, loadInvestments, loadGoals]);
 
   useEffect(() => {
-    if (isAuthenticated) refresh();
-  }, [isAuthenticated, refresh]);
-
-  useEffect(() => {
-    if (isAuthenticated && user?.sub) {
-      setGreeted(sessionStorage.getItem(`chatGreeted:${user.sub}`) === "true");
+    if (isAuthenticated) {
+      refresh();
+      loadProfile();
     }
-  }, [isAuthenticated, user]);
+  }, [isAuthenticated, refresh, loadProfile]);
 
   async function openChat() {
     setChatOpen(true);
-    if (greeted) return;
-
     setChatMessages([{ id: "greeting-loading", role: "agent", content: "Pulling up your financial snapshot…" }]);
     try {
       const greeting = await getChatGreeting();
       setChatMessages([{ id: "greeting", role: "agent", content: greeting }]);
     } catch (error) {
-      console.error("Greeting error:", error);
+      const accessDeniedMessage = getAccessDeniedMessage(error);
+      if (!accessDeniedMessage) console.error("Greeting error:", error);
       setChatMessages([
-        { id: "greeting-error", role: "agent", content: "Hi! I couldn't load your summary just now, but you can still chat with me." },
+        {
+          id: "greeting-error",
+          role: "agent",
+          content: accessDeniedMessage || "Hi! I couldn't load your summary just now, but you can still chat with me.",
+        },
       ]);
     }
-    sessionStorage.setItem(`chatGreeted:${user.sub}`, "true");
-    setGreeted(true);
   }
 
   async function handleAddExpense(payload) {
@@ -220,6 +228,12 @@ export default function Layout() {
           </button>
         </div>
 
+        <LocationPrompt
+          userSub={user?.sub}
+          currentCountry={profile?.preferred_country}
+          onApplied={loadProfile}
+        />
+
         <div style={styles.statsRow}>
           {[
             { label: "Balance", value: summary?.balance },
@@ -288,7 +302,7 @@ export default function Layout() {
           <button style={styles.chatCloseBtn} onClick={() => setChatOpen(false)} aria-label="Close chat">
             <X size={16} />
           </button>
-          <ChatPanel messages={chatMessages} setMessages={setChatMessages} />
+          <ChatPanel messages={chatMessages} setMessages={setChatMessages} onMessageSent={refresh} />
         </div>
       )}
     </div>

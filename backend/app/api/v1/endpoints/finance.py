@@ -10,6 +10,7 @@ from app.repositories.investment import investment_repo
 from app.repositories.savings_goal import savings_goal_repo
 from app.repositories.user import user_repo
 from app.services.finance_summary import FinanceSummaryService
+from app.utils.country_currency import COUNTRY_TO_CURRENCY
 
 router = APIRouter(dependencies=[Depends(require_visit_access)])
 
@@ -65,7 +66,35 @@ async def get_profile(
         "preferred_country": user.preferred_country
     }
 
-from app.schemas.finance import ExpenseCreate, InvestmentCreate, SavingsGoalCreate, SavingsGoalContribute
+from app.schemas.finance import ExpenseCreate, InvestmentCreate, SavingsGoalCreate, SavingsGoalContribute, LocationDetect
+
+
+@router.post("/profile/location")
+async def update_profile_location(
+    payload: LocationDetect,
+    db: AsyncSession = Depends(get_db),
+    auth0_sub: str = Depends(get_current_user_sub)
+):
+    """
+    Applies a client-detected (browser GPS -> reverse geocode) country to the user's
+    profile, only once the frontend has shown a confirmation prompt and the user agreed -
+    this endpoint itself does not ask for confirmation, it just persists the choice.
+    """
+    user = await get_user_or_404(db, auth0_sub)
+    country_code = payload.country_code.upper()
+    currency = COUNTRY_TO_CURRENCY.get(country_code)
+    if not currency:
+        raise DomainException(
+            detail=f"No known currency mapping for country code '{country_code}'",
+            status_code=status.HTTP_400_BAD_REQUEST,
+        )
+    updated_user = await user_repo.update(
+        db, db_obj=user, obj_in={"preferred_country": country_code, "preferred_currency": currency}
+    )
+    return {
+        "preferred_country": updated_user.preferred_country,
+        "preferred_currency": updated_user.preferred_currency,
+    }
 
 
 @router.post("/expenses")
