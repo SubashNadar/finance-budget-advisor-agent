@@ -1,17 +1,20 @@
 import logging
+from contextlib import nullcontext
 from dataclasses import dataclass
+from time import perf_counter
 
+from langchain.agents import create_agent
 from langchain_core.messages import HumanMessage
 from langchain_google_genai import ChatGoogleGenerativeAI
 from langchain_groq import ChatGroq
 from langchain_nvidia_ai_endpoints import ChatNVIDIA
 from langchain_ollama import ChatOllama
+from langfuse.langchain import CallbackHandler
 from langgraph.graph.state import CompiledStateGraph
-from langgraph.prebuilt import create_react_agent
 from pydantic import SecretStr
 from sqlalchemy.ext.asyncio import async_sessionmaker
 
-from app.ai.prompts import PromptService
+from app.ai.prompts import PromptService, langfuse
 from app.ai.tool_registry import FINANCE_TOOLS
 from app.core.config import settings
 from app.core.database import AsyncSessionLocal
@@ -64,7 +67,7 @@ class FinanceAgent:
         # key is configured; Ollama is always last since it needs no API key and keeps the
         # app responding even with no internet access at all.
         self._tiers: list[tuple[str, CompiledStateGraph]] = [
-            ("Gemini", create_react_agent(self.llm, FINANCE_TOOLS, context_schema=AgentContext)),
+            ("Gemini", create_agent(self.llm, FINANCE_TOOLS, context_schema=AgentContext)),
         ]
 
         if settings.GROQ_API_KEY:
@@ -73,7 +76,7 @@ class FinanceAgent:
                 api_key=SecretStr(settings.GROQ_API_KEY),
                 temperature=0,
             )
-            self._tiers.append(("Groq", create_react_agent(groq_llm, FINANCE_TOOLS, context_schema=AgentContext)))
+            self._tiers.append(("Groq", create_agent(groq_llm, FINANCE_TOOLS, context_schema=AgentContext)))
 
         if settings.NVIDIA_API_KEY:
             nvidia_llm = ChatNVIDIA(
@@ -82,7 +85,7 @@ class FinanceAgent:
                 temperature=0,
             )
             self._tiers.append(
-                ("Nvidia NIM", create_react_agent(nvidia_llm, FINANCE_TOOLS, context_schema=AgentContext))
+                ("Nvidia NIM", create_agent(nvidia_llm, FINANCE_TOOLS, context_schema=AgentContext))
             )
 
         self.fallback_llm = ChatOllama(
@@ -90,7 +93,7 @@ class FinanceAgent:
             model=settings.OLLAMA_MODEL_NAME,
             temperature=0,
         )
-        self.fallback_agent = create_react_agent(self.fallback_llm, FINANCE_TOOLS, context_schema=AgentContext)
+        self.fallback_agent = create_agent(self.fallback_llm, FINANCE_TOOLS, context_schema=AgentContext)
         self._tiers.append(("Ollama", self.fallback_agent))
 
     async def _invoke(self, messages: list, context: AgentContext) -> str:
@@ -99,16 +102,82 @@ class FinanceAgent:
         configured cloud fallbacks, then local Ollama last) until one succeeds. Only the
         final tier's exception propagates.
         """
-        for i, (name, agent) in enumerate(self._tiers):
-            try:
-                result = await agent.ainvoke({"messages": messages}, context=context)
-                return _extract_text(result["messages"][-1].content)
-            except Exception as e:
-                is_last = i == len(self._tiers) - 1
-                if is_last:
-                    raise
-                next_name = self._tiers[i + 1][0]
-                logger.warning(f"{name} call failed, falling back to {next_name}: {e}")
+        tracing_enabled = bool(settings.LANGFUSE_PUBLIC_KEY and settings.LANGFUSE_SECRET_KEY)
+        request_observation = (
+            langfuse.start_as_current_observation(
+                name="finance-agent-request",
+                as_type="agent",
+                metadata={
+                    "user_id": context.user_id,
+                    "preferred_currency": context.preferred_currency,
+                    "configured_tiers": [name for name, _ in self._tiers],
+                },
+            )
+            if tracing_enabled
+            else nullcontext()
+        )
+
+        with request_observation:
+            for i, (name, agent) in enumerate(self._tiers):
+                started_at = perf_counter()
+                attempt_observation = (
+                    langfuse.start_as_current_observation(
+                        name=f"llm-tier-{name.lower().replace(' ', '-')}",
+                        as_type="generation",
+                        model=name,
+                        metadata={"tier": name, "attempt": i + 1},
+                    )
+                    if tracing_enabled
+                    else nullcontext()
+                )
+                attempt = None
+
+                try:
+                    with attempt_observation as attempt:
+                        config = {
+                            "metadata": {
+                                "llm_tier": name,
+                                "attempt": i + 1,
+                                "user_id": context.user_id,
+                            },
+                            "tags": ["finance-agent", f"llm-tier:{name}"],
+                        }
+                        if tracing_enabled:
+                            config["callbacks"] = [CallbackHandler(public_key=settings.LANGFUSE_PUBLIC_KEY)]
+
+                        result = await agent.ainvoke({"messages": messages}, context=context, config=config)
+                        response_text = _extract_text(result["messages"][-1].content)
+                        if attempt is not None:
+                            attempt.update(
+                                metadata={
+                                    "tier": name,
+                                    "attempt": i + 1,
+                                    "latency_ms": round((perf_counter() - started_at) * 1000, 2),
+                                    "succeeded": True,
+                                }
+                            )
+
+                    if tracing_enabled:
+                        langfuse.update_current_span(metadata={"selected_llm_tier": name})
+                    return response_text
+                except Exception as e:
+                    is_last = i == len(self._tiers) - 1
+                    next_name = None if is_last else self._tiers[i + 1][0]
+                    if tracing_enabled and attempt is not None:
+                        attempt.update(
+                            level="ERROR",
+                            status_message=f"{type(e).__name__}: {e}",
+                            metadata={
+                                "tier": name,
+                                "attempt": i + 1,
+                                "latency_ms": round((perf_counter() - started_at) * 1000, 2),
+                                "succeeded": False,
+                                "fallback_to": next_name,
+                            },
+                        )
+                    if is_last:
+                        raise
+                    logger.warning("%s call failed, falling back to %s: %s", name, next_name, e)
         raise RuntimeError("_invoke: no LLM tiers configured")
 
     async def process_message(

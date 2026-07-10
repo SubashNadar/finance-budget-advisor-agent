@@ -18,8 +18,7 @@ export default function Auth0ProviderWithNavigate({ children }) {
     import.meta.env.VITE_AUTH0_CLIENT_ID || "qoTYHJ9Udo2mRQNxUhVH6LAp4teJk2Na";
   const audience = import.meta.env.VITE_AUTH0_AUDIENCE;
   const configuredRedirectUri = import.meta.env.VITE_AUTH0_REDIRECT_URI;
-  // change this line:
-  const redirectUri = `${window.location.origin}`;
+  const redirectUri = configuredRedirectUri || window.location.origin;
 
   console.log("[Auth0Provider] using redirect_uri:", redirectUri);
 

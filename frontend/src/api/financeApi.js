@@ -16,6 +16,16 @@ export async function getDashboardSummary() {
   return data;
 }
 
+export async function getFinanceInsights(months = 6) {
+  const { data } = await apiClient.get("/finance/insights", { params: { months } });
+  return data;
+}
+
+export async function getBudgetRecommendations() {
+  const { data } = await apiClient.get("/finance/budget-recommendations");
+  return data;
+}
+
 export async function getExpenses() {
   const { data } = await apiClient.get("/finance/expenses");
   return data;
@@ -33,6 +43,20 @@ export async function getSavingsGoals() {
 
 export async function addExpense(payload) {
   const { data } = await apiClient.post("/finance/expenses", payload);
+  return data;
+}
+
+export async function previewExpenseImport(file) {
+  const formData = new FormData();
+  formData.append("file", file);
+  const { data } = await apiClient.post("/finance/expenses/import/preview", formData, {
+    headers: { "Content-Type": "multipart/form-data" },
+  });
+  return data;
+}
+
+export async function confirmExpenseImport(rows) {
+  const { data } = await apiClient.post("/finance/expenses/import/confirm", { rows });
   return data;
 }
 

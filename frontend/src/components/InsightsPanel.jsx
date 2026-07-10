@@ -5,10 +5,16 @@ export default function InsightsPanel({ alerts }) {
 
   return (
     <div style={styles.alerts}>
-      {alerts.map((a, i) => (
-        <div key={i} style={styles.alertRow}>
+      {alerts.map((alert, i) => (
+        <div
+          key={alert.code ? `${alert.code}-${alert.category || i}` : i}
+          style={{
+            ...styles.alertRow,
+            ...(alert.severity === 'critical' ? styles.criticalRow : {}),
+          }}
+        >
           <AlertTriangle size={14} color="var(--brick-dim)" />
-          <span style={styles.alertText}>{a}</span>
+          <span style={styles.alertText}>{alert.message || alert}</span>
         </div>
       ))}
     </div>
@@ -27,4 +33,8 @@ const styles = {
     padding: '9px 12px',
   },
   alertText: { fontSize: 13, color: 'var(--brick-dim)' },
+  criticalRow: {
+    background: 'rgba(229,72,77,0.2)',
+    borderColor: 'rgba(229,72,77,0.6)',
+  },
 };

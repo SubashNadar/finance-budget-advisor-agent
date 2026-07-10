@@ -31,6 +31,7 @@ async def test_build_summary_empty(db_session, test_user, clean_finance_data):
         "expenses": 0,
         "income": 0,
         "investments": 0,
+        "savings_contributions": 0,
         "categories": [],
         "savings_goals": [],
     }
@@ -61,8 +62,9 @@ async def test_build_summary_aggregates_correctly(db_session, test_user, clean_f
 
     assert summary["income"] == 2000.0
     assert summary["expenses"] == 150.0
-    assert summary["balance"] == 1850.0
+    assert summary["balance"] == 1550.0
     assert summary["investments"] == 300.0
+    assert summary["savings_contributions"] == 0.0
     assert summary["categories"] == [{"name": "Food", "amount": 150.0}]
     assert len(summary["savings_goals"]) == 1
     assert summary["savings_goals"][0]["name"] == "Trip"
@@ -71,14 +73,15 @@ async def test_build_summary_aggregates_correctly(db_session, test_user, clean_f
 
 def test_to_prompt_text_includes_key_figures():
     summary = {
-        "balance": 1850.0, "income": 2000.0, "expenses": 150.0, "investments": 300.0,
+        "balance": 1550.0, "income": 2000.0, "expenses": 150.0, "investments": 300.0,
+        "savings_contributions": 0.0,
         "categories": [{"name": "Food", "amount": 150.0}],
         "savings_goals": [{
             "name": "Trip", "goal_amount": 1000.0, "currency": "USD", "target_date": "2027-01-01",
         }],
     }
     text = FinanceSummaryService.to_prompt_text(summary)
-    assert "1850.00" in text
+    assert "1550.00" in text
     assert "Food: 150.00" in text
     assert "Trip" in text
 
@@ -86,6 +89,7 @@ def test_to_prompt_text_includes_key_figures():
 def test_to_prompt_text_handles_empty_data():
     summary = {
         "balance": 0, "income": 0, "expenses": 0, "investments": 0,
+        "savings_contributions": 0,
         "categories": [], "savings_goals": [],
     }
     text = FinanceSummaryService.to_prompt_text(summary)

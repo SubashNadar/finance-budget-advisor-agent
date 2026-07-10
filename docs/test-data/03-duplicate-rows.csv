@@ -1,0 +1,3 @@
+intent,amount,currency,category,date,merchant,notes
+expense,499,INR,Shopping,2026-07-10,Bookstore,Book purchase
+expense,499,INR,Shopping,2026-07-10,Bookstore,Duplicate book purchase

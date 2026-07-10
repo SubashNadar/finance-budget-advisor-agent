@@ -9,7 +9,7 @@ export default function ChatPanel({ messages, setMessages, onMessageSent }) {
   const scrollRef = useRef(null);
 
   useEffect(() => {
-    scrollRef.current?.scrollTo({
+    scrollRef.current?.scrollTo?.({
       top: scrollRef.current.scrollHeight,
       behavior: "smooth",
     });

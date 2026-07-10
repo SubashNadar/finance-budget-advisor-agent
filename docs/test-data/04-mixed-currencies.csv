@@ -1,0 +1,4 @@
+intent,amount,currency,category,date,merchant,notes
+expense,10,USD,Food,2026-07-08,International Cafe,USD transaction
+expense,20,EUR,Transport,2026-07-09,Rail Europe,EUR transaction
+expense,1000,INR,Shopping,2026-07-10,Local Store,Preferred-currency transaction

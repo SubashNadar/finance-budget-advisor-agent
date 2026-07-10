@@ -1,4 +1,4 @@
-const CATEGORY_MARK = {
+const _CATEGORY_MARK = {
   Food: '🄵',
   Rent: '🅁',
   Utilities: '🅄',

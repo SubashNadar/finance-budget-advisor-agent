@@ -1,0 +1,7 @@
+intent,amount,currency,category,date,merchant,notes
+expense,275,INR,Food,2026-07-10,Test Cafe,Valid row
+expense,-50,INR,Food,2026-07-10,Cafe,Negative amount
+spend,100,INR,Travel,2026-07-10,Metro,Invalid intent
+expense,100,IN,Travel,2026-07-10,Metro,Invalid currency
+expense,100,INR,,2026-07-10,Metro,Missing category
+expense,100,INR,Travel,10-07-2026,Metro,Invalid date

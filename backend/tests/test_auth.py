@@ -19,7 +19,7 @@ async def test_verify_token_mock_fallback_when_auth0_unset(monkeypatch):
     monkeypatch.setattr(settings, "AUTH0_AUDIENCE", None)
 
     payload = await verify_token(auth=_bearer("anything"))
-    assert payload == {"sub": "auth0|test_user"}
+    assert payload == {"sub": "auth0|test_user", "permissions": ["all:access"]}
 
 
 async def test_verify_token_rejects_garbage_jwt_when_auth0_configured(monkeypatch):

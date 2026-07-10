@@ -2,8 +2,70 @@ def test_dashboard_returns_expected_shape(client):
     r = client.get("/api/v1/finance/dashboard")
     assert r.status_code == 200
     assert set(r.json().keys()) == {
-        "balance", "expenses", "income", "investments", "categories", "savings_goals",
+        "balance", "expenses", "income", "investments", "savings_contributions",
+        "categories", "savings_goals",
     }
+
+
+def test_insights_returns_expected_shape(client):
+    response = client.get("/api/v1/finance/insights?months=3")
+    assert response.status_code == 200
+    assert set(response.json()) == {
+        "as_of",
+        "months_analyzed",
+        "monthly_spending",
+        "weekly_spending",
+        "category_trends",
+        "recurring_expenses",
+        "alerts",
+    }
+    assert response.json()["months_analyzed"] == 3
+
+
+def test_insights_rejects_invalid_history_window(client):
+    response = client.get("/api/v1/finance/insights?months=1")
+    assert response.status_code == 422
+
+
+def test_budget_recommendations_returns_expected_shape(client):
+    response = client.get("/api/v1/finance/budget-recommendations")
+    assert response.status_code == 200
+    assert set(response.json()) == {
+        "status",
+        "method",
+        "currency",
+        "monthly_income",
+        "income_source",
+        "needs_budget",
+        "wants_budget",
+        "savings_target",
+        "goal_monthly_requirements",
+        "allocations",
+        "unallocated",
+        "warnings",
+    }
+
+
+def test_expense_import_preview_rejects_non_csv(client):
+    response = client.post(
+        "/api/v1/finance/expenses/import/preview",
+        files={"file": ("expenses.txt", b"not csv", "text/plain")},
+    )
+    assert response.status_code == 400
+
+
+def test_expense_import_preview_returns_validated_rows(client):
+    content = (
+        b"intent,amount,currency,category,date,merchant\n"
+        b"expense,250,INR,Food,2026-07-10,Cafe\n"
+    )
+    response = client.post(
+        "/api/v1/finance/expenses/import/preview",
+        files={"file": ("expenses.csv", content, "text/csv")},
+    )
+    assert response.status_code == 200
+    assert len(response.json()["valid_rows"]) == 1
+    assert response.json()["errors"] == []
 
 
 def test_create_and_list_expense(client):

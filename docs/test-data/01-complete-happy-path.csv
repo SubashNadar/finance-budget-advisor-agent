@@ -1,0 +1,14 @@
+intent,amount,currency,category,date,merchant,notes
+income,100000,INR,Salary,2026-05-01,Employer,May salary
+expense,25000,INR,Rent,2026-05-02,Landlord,Monthly rent
+expense,7000,INR,Groceries,2026-05-08,Supermarket,May groceries
+expense,649,INR,Entertainment,2026-05-12,Netflix,Monthly subscription
+income,100000,INR,Salary,2026-06-01,Employer,June salary
+expense,25000,INR,Rent,2026-06-02,Landlord,Monthly rent
+expense,7500,INR,Groceries,2026-06-08,Supermarket,June groceries
+expense,649,INR,Entertainment,2026-06-12,Netflix,Monthly subscription
+income,105000,INR,Salary,2026-07-01,Employer,July salary
+expense,25000,INR,Rent,2026-07-02,Landlord,Monthly rent
+expense,9000,INR,Groceries,2026-07-08,Supermarket,July groceries
+expense,6000,INR,Dining,2026-07-09,Restaurant,Family dinner
+expense,649,INR,Entertainment,2026-07-10,Netflix,Monthly subscription

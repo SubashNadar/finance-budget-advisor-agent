@@ -14,8 +14,13 @@ describe('InsightsPanel', () => {
   });
 
   it('renders overspend alerts when present', () => {
-    const alerts = ['Food is over 30% of your income — worth a closer look.'];
+    const alerts = [{
+      code: 'CATEGORY_INCOME_SHARE',
+      severity: 'warning',
+      category: 'Food',
+      message: "Food is 35% of this month's income.",
+    }];
     render(<InsightsPanel alerts={alerts} />);
-    expect(screen.getByText(/worth a closer look/i)).toBeInTheDocument();
+    expect(screen.getByText(/35% of this month's income/i)).toBeInTheDocument();
   });
 });

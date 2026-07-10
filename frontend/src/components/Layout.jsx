@@ -11,8 +11,13 @@ import GoalTracker from "./GoalTracker";
 import AuthGate from "./AuthGate";
 import LocationPrompt from "./LocationPrompt";
 import Spinner, { SpinnerRow } from "./Spinner";
+import SpendingTrends from "./SpendingTrends";
+import BudgetRecommendations from "./BudgetRecommendations";
+import ExpenseImport from "./ExpenseImport";
 import {
   getDashboardSummary,
+  getFinanceInsights,
+  getBudgetRecommendations,
   getExpenses,
   getInvestments,
   getSavingsGoals,
@@ -25,26 +30,24 @@ import {
   getAccessDeniedMessage,
 } from "../api/financeApi";
 
-function computeAlerts(categories, totalIncome) {
-  if (!totalIncome) return [];
-  return categories
-    .filter((c) => c.amount / totalIncome > 0.3)
-    .map((c) => `${c.category} is over 30% of your income — worth a closer look.`);
-}
-
 export default function Layout() {
   const { isAuthenticated, isLoading, user, logout } = useAuth0();
   const [tab, setTab] = useState("Transactions");
   const [summary, setSummary] = useState(null);
+  const [insights, setInsights] = useState(null);
+  const [budgetRecommendation, setBudgetRecommendation] = useState(null);
   const [expenses, setExpenses] = useState([]);
   const [investments, setInvestments] = useState([]);
   const [goals, setGoals] = useState([]);
   const [profile, setProfile] = useState(null);
   const [chatOpen, setChatOpen] = useState(false);
   const [chatMessages, setChatMessages] = useState([]);
+  const [greeted, setGreeted] = useState(false);
   const [accessDenied, setAccessDenied] = useState(null);
 
   const [summaryLoading, setSummaryLoading] = useState(true);
+  const [insightsLoading, setInsightsLoading] = useState(true);
+  const [budgetLoading, setBudgetLoading] = useState(true);
   const [expensesLoading, setExpensesLoading] = useState(true);
   const [investmentsLoading, setInvestmentsLoading] = useState(true);
   const [goalsLoading, setGoalsLoading] = useState(true);
@@ -63,6 +66,28 @@ export default function Layout() {
       reportError(error);
     } finally {
       setSummaryLoading(false);
+    }
+  }, []);
+
+  const loadInsights = useCallback(async () => {
+    setInsightsLoading(true);
+    try {
+      setInsights(await getFinanceInsights());
+    } catch (error) {
+      reportError(error);
+    } finally {
+      setInsightsLoading(false);
+    }
+  }, []);
+
+  const loadBudgetRecommendation = useCallback(async () => {
+    setBudgetLoading(true);
+    try {
+      setBudgetRecommendation(await getBudgetRecommendations());
+    } catch (error) {
+      reportError(error);
+    } finally {
+      setBudgetLoading(false);
     }
   }, []);
 
@@ -111,10 +136,19 @@ export default function Layout() {
   // doesn't block the others from rendering their own data or spinner.
   const refresh = useCallback(() => {
     loadSummary();
+    loadInsights();
+    loadBudgetRecommendation();
     loadExpenses();
     loadInvestments();
     loadGoals();
-  }, [loadSummary, loadExpenses, loadInvestments, loadGoals]);
+  }, [
+    loadSummary,
+    loadInsights,
+    loadBudgetRecommendation,
+    loadExpenses,
+    loadInvestments,
+    loadGoals,
+  ]);
 
   useEffect(() => {
     if (isAuthenticated) {
@@ -125,7 +159,15 @@ export default function Layout() {
 
   async function openChat() {
     setChatOpen(true);
-    setChatMessages([{ id: "greeting-loading", role: "agent", content: "Pulling up your financial snapshot…" }]);
+    if (greeted) return;
+
+    setChatMessages([
+      {
+        id: "greeting-loading",
+        role: "agent",
+        content: "Pulling up your financial snapshot…",
+      },
+    ]);
     try {
       const greeting = await getChatGreeting();
       setChatMessages([{ id: "greeting", role: "agent", content: greeting }]);
@@ -136,9 +178,12 @@ export default function Layout() {
         {
           id: "greeting-error",
           role: "agent",
-          content: accessDeniedMessage || "Hi! I couldn't load your summary just now, but you can still chat with me.",
+          content:
+            "Hi! I couldn't load your summary just now, but you can still chat with me.",
         },
       ]);
+    } finally {
+      setGreeted(true);
     }
   }
 
@@ -178,7 +223,9 @@ export default function Layout() {
           <p style={styles.deniedText}>{accessDenied}</p>
           <button
             style={styles.logoutBtn}
-            onClick={() => logout({ logoutParams: { returnTo: window.location.origin } })}
+            onClick={() =>
+              logout({ logoutParams: { returnTo: window.location.origin } })
+            }
           >
             <LogOut size={13} /> Sign out
           </button>
@@ -187,7 +234,6 @@ export default function Layout() {
     );
   }
 
-  const mappedCategories = summary?.categories.map((c) => ({ category: c.name, amount: c.amount })) || [];
   const mappedInvestments = investments.map((i) => ({
     id: i.id,
     merchant: i.asset_name || i.investment_type,
@@ -198,19 +244,20 @@ export default function Layout() {
   }));
   const mappedGoals = goals.map((g) => ({
     id: g.id,
-    name: g.notes || "Savings goal",
+    name: g.notes || "Savings goals",
     target: g.goal_amount,
     saved: g.current_amount,
     targetDate: g.target_date,
     currency: g.currency,
   }));
-  const alerts = summary ? computeAlerts(mappedCategories, summary.income) : [];
-  const incomeBreakdown = summary && [
-    { name: "Expenses", value: summary.expenses },
-    { name: "Investments", value: summary.investments },
-    { name: "Savings", value: summary.savings_contributions },
-    { name: "Remaining balance", value: Math.max(summary.balance, 0) },
-  ].filter((slice) => slice.value > 0);
+  const incomeBreakdown =
+    summary &&
+    [
+      { name: "Expenses", value: summary.expenses },
+      { name: "Investments", value: summary.investments },
+      { name: "Savings", value: summary.savings_contributions },
+      { name: "Remaining balance", value: Math.max(summary.balance, 0) },
+    ].filter((slice) => slice.value > 0);
 
   return (
     <div style={styles.shell}>
@@ -218,11 +265,17 @@ export default function Layout() {
         <div style={styles.dashboardHeader}>
           <div>
             <span style={styles.eyebrow}>Dashboard</span>
-            <h1 style={styles.title}>{user?.name ? `Welcome back, ${user.name.split(" ")[0]}` : "Overview"}</h1>
+            <h1 style={styles.title}>
+              {user?.name
+                ? `Welcome back, ${user.name.split(" ")[0]}`
+                : "Overview"}
+            </h1>
           </div>
           <button
             style={styles.logoutBtn}
-            onClick={() => logout({ logoutParams: { returnTo: window.location.origin } })}
+            onClick={() =>
+              logout({ logoutParams: { returnTo: window.location.origin } })
+            }
           >
             <LogOut size={13} /> Sign out
           </button>
@@ -259,10 +312,24 @@ export default function Layout() {
         ) : incomeBreakdown && incomeBreakdown.length > 0 ? (
           <>
             <IncomeBreakdownChart data={incomeBreakdown} />
-            <InsightsPanel alerts={alerts} />
           </>
         ) : (
-          <p style={styles.empty}>Log an expense to see your spending breakdown here.</p>
+          <p style={styles.empty}>
+            Log an expense to see your spending breakdown here.
+          </p>
+        )}
+        {insightsLoading ? (
+          <SpinnerRow label="Checking recent spending patterns…" />
+        ) : (
+          <>
+            <InsightsPanel alerts={insights?.alerts || []} />
+            <SpendingTrends insights={insights} />
+          </>
+        )}
+        {budgetLoading ? (
+          <SpinnerRow label="Building your suggested budget…" />
+        ) : (
+          <BudgetRecommendations recommendation={budgetRecommendation} />
         )}
       </div>
 
@@ -272,13 +339,22 @@ export default function Layout() {
         {tab === "Transactions" && (
           <>
             <TransactionForm type="expense" onAdd={handleAddExpense} />
-            {expensesLoading ? <SpinnerRow label="Loading transactions…" /> : <TransactionsList transactions={expenses} />}
+            <ExpenseImport onImported={refresh} />
+            {expensesLoading ? (
+              <SpinnerRow label="Loading transactions…" />
+            ) : (
+              <TransactionsList transactions={expenses} />
+            )}
           </>
         )}
         {tab === "Investments" && (
           <>
             <TransactionForm type="investment" onAdd={handleAddInvestment} />
-            {investmentsLoading ? <SpinnerRow label="Loading investments…" /> : <TransactionsList transactions={mappedInvestments} />}
+            {investmentsLoading ? (
+              <SpinnerRow label="Loading investments…" />
+            ) : (
+              <TransactionsList transactions={mappedInvestments} />
+            )}
           </>
         )}
         {tab === "Goals" && (
@@ -287,22 +363,37 @@ export default function Layout() {
             {goalsLoading ? (
               <SpinnerRow label="Loading savings goals…" />
             ) : (
-              <GoalTracker goals={mappedGoals} onContribute={handleContributeToGoal} />
+              <GoalTracker
+                goals={mappedGoals}
+                onContribute={handleContributeToGoal}
+              />
             )}
           </>
         )}
       </div>
 
-      <button style={styles.chatFab} onClick={openChat} aria-label="Open chat with assistant">
+      <button
+        style={styles.chatFab}
+        onClick={openChat}
+        aria-label="Open chat with assistant"
+      >
         <MessageCircle size={22} />
       </button>
 
       {chatOpen && (
         <div style={styles.chatDrawer}>
-          <button style={styles.chatCloseBtn} onClick={() => setChatOpen(false)} aria-label="Close chat">
+          <button
+            style={styles.chatCloseBtn}
+            onClick={() => setChatOpen(false)}
+            aria-label="Close chat"
+          >
             <X size={16} />
           </button>
-          <ChatPanel messages={chatMessages} setMessages={setChatMessages} onMessageSent={refresh} />
+          <ChatPanel
+            messages={chatMessages}
+            setMessages={setChatMessages}
+            onMessageSent={refresh}
+          />
         </div>
       )}
     </div>

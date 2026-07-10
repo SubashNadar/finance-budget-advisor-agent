@@ -1,0 +1,3 @@
+intent,amount,currency,category,date,merchant,notes
+expense,450,INR,Food,2026-07-10,Blue Tokai,Coffee and snacks
+income,100000,INR,Salary,2026-07-01,Employer,Monthly salary

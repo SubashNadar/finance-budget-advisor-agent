@@ -1,9 +1,11 @@
 from sqlalchemy.ext.asyncio import AsyncSession
+
 from app.repositories.conversation_history import conversation_history_repo
+
 
 class AIMemoryManager:
     @staticmethod
-    async def load_session_memory(db: AsyncSession, user_id: int, limit: int = 10) -> str:
+    async def load_conversation_memory(db: AsyncSession, user_id: int, limit: int = 10) -> str:
         """
         Loads the most recent conversation history for the user from the database.
         Returns a formatted string for the LLM prompt.
@@ -20,7 +22,13 @@ class AIMemoryManager:
         return "\n".join(memory_lines)
 
     @staticmethod
-    async def save_interaction(db: AsyncSession, user_id: int, user_input: str, assistant_response: str, metadata: dict = None):
+    async def save_interaction(
+        db: AsyncSession,
+        user_id: int,
+        user_input: str,
+        assistant_response: str,
+        metadata: dict | None = None,
+    ):
         """
         Saves the user input and assistant response into the conversation history.
         """

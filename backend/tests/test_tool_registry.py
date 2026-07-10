@@ -107,9 +107,9 @@ async def test_update_location_tool_updates_user_and_context(db_session, test_us
         assert result["preferred_currency"] == "EUR"
         assert runtime.context.preferred_currency == "EUR"  # mutated in place for this turn
 
-        refreshed = await user_repo.get(db_session, id=test_user.id)
-        assert refreshed.preferred_currency == "EUR"
-        assert refreshed.preferred_country == "FR"
+        await db_session.refresh(test_user)
+        assert test_user.preferred_currency == "EUR"
+        assert test_user.preferred_country == "FR"
     finally:
         refreshed = await user_repo.get(db_session, id=test_user.id)
         await user_repo.update(

@@ -27,7 +27,7 @@ class Settings(BaseSettings):
 
     # Ollama (last-resort local fallback, tried when Gemini and all cloud fallbacks fail)
     OLLAMA_BASE_URL: str = "http://localhost:11434"
-    OLLAMA_MODEL_NAME: str = "llama3.1:8b"
+    OLLAMA_MODEL_NAME: str = "gemma3:1b"
 
     # Langfuse
     LANGFUSE_PUBLIC_KEY: str | None = None

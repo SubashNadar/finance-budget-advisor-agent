@@ -20,7 +20,7 @@ class ChatService:
             user = await user_repo.create(db, obj_in={"auth0_sub": auth0_sub})
 
         # Load context
-        memory_context = await AIMemoryManager.load_session_memory(db, user_id=user.id)
+        memory_context = await AIMemoryManager.load_conversation_memory(db, user_id=user.id)
         summary = await FinanceSummaryService.build_summary(db, user.id)
         financial_summary = FinanceSummaryService.to_prompt_text(summary)
 

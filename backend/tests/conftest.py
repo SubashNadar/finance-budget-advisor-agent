@@ -4,7 +4,7 @@ import sys
 import pytest
 from fastapi.testclient import TestClient
 
-from app.api.auth import get_current_user_sub
+from app.api.auth import get_current_user_sub, verify_token
 from app.core.database import AsyncSessionLocal, engine
 from app.main import app
 from app.repositories.user import user_repo
@@ -41,10 +41,15 @@ def client():
     configured Postgres database (this project has no separate test DB) - tests
     use a dedicated auth0_sub so they don't collide with real usage.
     """
+    app.dependency_overrides[verify_token] = lambda: {
+        "sub": TEST_AUTH0_SUB,
+        "permissions": ["all:access"],
+    }
     app.dependency_overrides[get_current_user_sub] = lambda: TEST_AUTH0_SUB
     with TestClient(app) as c:
         yield c
     app.dependency_overrides.pop(get_current_user_sub, None)
+    app.dependency_overrides.pop(verify_token, None)
 
 
 @pytest.fixture

@@ -1,5 +1,6 @@
 from datetime import date
-from fastapi import APIRouter, Depends, status
+
+from fastapi import APIRouter, Depends, File, Query, UploadFile, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.auth import get_current_user_sub, require_visit_access
@@ -9,6 +10,17 @@ from app.repositories.expense import expense_repo
 from app.repositories.investment import investment_repo
 from app.repositories.savings_goal import savings_goal_repo
 from app.repositories.user import user_repo
+from app.schemas.finance import (
+    BulkExpenseConfirm,
+    ExpenseCreate,
+    InvestmentCreate,
+    LocationDetect,
+    SavingsGoalContribute,
+    SavingsGoalCreate,
+)
+from app.services.budget_recommendation import BudgetRecommendationService
+from app.services.expense_import import ExpenseImportService
+from app.services.finance_insights import FinanceInsightsService
 from app.services.finance_summary import FinanceSummaryService
 from app.utils.country_currency import COUNTRY_TO_CURRENCY
 
@@ -28,6 +40,29 @@ async def get_dashboard(
     user = await get_user_or_404(db, auth0_sub)
     return await FinanceSummaryService.build_summary(db, user.id)
 
+
+@router.get("/insights")
+async def get_insights(
+    months: int = Query(default=6, ge=2, le=12),
+    db: AsyncSession = Depends(get_db),
+    auth0_sub: str = Depends(get_current_user_sub),
+):
+    user = await get_user_or_404(db, auth0_sub)
+    return await FinanceInsightsService.build_insights(db, user.id, months=months)
+
+
+@router.get("/budget-recommendations")
+async def get_budget_recommendations(
+    db: AsyncSession = Depends(get_db),
+    auth0_sub: str = Depends(get_current_user_sub),
+):
+    user = await get_user_or_404(db, auth0_sub)
+    return await BudgetRecommendationService.build_recommendation(
+        db,
+        user.id,
+        user.preferred_currency,
+    )
+
 @router.get("/expenses")
 async def get_expenses(
     db: AsyncSession = Depends(get_db),
@@ -36,6 +71,35 @@ async def get_expenses(
     user = await get_user_or_404(db, auth0_sub)
     expenses = await expense_repo.get_by_user(db, user.id)
     return expenses
+
+
+@router.post("/expenses/import/preview")
+async def preview_expense_import(
+    file: UploadFile = File(...),
+    db: AsyncSession = Depends(get_db),
+    auth0_sub: str = Depends(get_current_user_sub),
+):
+    # Resolve the user during preview as well, so this workflow has the same
+    # ownership/authentication boundary as confirmation.
+    await get_user_or_404(db, auth0_sub)
+    if not (file.filename or "").lower().endswith(".csv"):
+        raise DomainException("Only .csv files are supported.", status.HTTP_400_BAD_REQUEST)
+    return ExpenseImportService.parse_csv(await file.read())
+
+
+@router.post("/expenses/import/confirm")
+async def confirm_expense_import(
+    payload: BulkExpenseConfirm,
+    db: AsyncSession = Depends(get_db),
+    auth0_sub: str = Depends(get_current_user_sub),
+):
+    user = await get_user_or_404(db, auth0_sub)
+    return await ExpenseImportService.import_rows(
+        db,
+        user.id,
+        user.preferred_currency,
+        payload.rows,
+    )
 
 @router.get("/investments")
 async def get_investments(
@@ -65,9 +129,6 @@ async def get_profile(
         "preferred_currency": user.preferred_currency,
         "preferred_country": user.preferred_country
     }
-
-from app.schemas.finance import ExpenseCreate, InvestmentCreate, SavingsGoalCreate, SavingsGoalContribute, LocationDetect
-
 
 @router.post("/profile/location")
 async def update_profile_location(
