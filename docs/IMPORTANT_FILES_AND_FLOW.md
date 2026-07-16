@@ -55,7 +55,7 @@ The FastAPI entry point. It:
 Loads configuration from environment variables, including:
 
 - PostgreSQL connection
-- Gemini, Groq, NVIDIA, and Ollama models
+- Gemini, Groq, and NVIDIA models
 - Langfuse credentials
 - Auth0 settings
 - CORS origins
@@ -321,7 +321,6 @@ The central AI file. It:
 
 - Creates the Gemini agent.
 - Adds configured Groq and NVIDIA fallbacks.
-- Adds Ollama as the final local fallback.
 - Passes per-request user/database context to tools.
 - Records Langfuse request and provider observations.
 - Returns a natural-language answer.
@@ -329,7 +328,7 @@ The central AI file. It:
 Fallback order:
 
 ```text
-Gemini → Groq → NVIDIA NIM → Ollama
+Gemini → Groq → NVIDIA NIM
 ```
 
 ### [`backend/app/ai/tool_registry.py`](../backend/app/ai/tool_registry.py)

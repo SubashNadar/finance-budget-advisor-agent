@@ -23,3 +23,8 @@ class PromptService:
             preferred_country=preferred_country,
             memory_context=memory_context
         )
+
+    @staticmethod
+    def get_prompt(name: str):
+        """Fetch a named, production-labeled Langfuse prompt object (chat-type, langchain-compatible)."""
+        return langfuse.get_prompt(name, label="production")

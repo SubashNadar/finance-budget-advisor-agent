@@ -1,0 +1,17 @@
+{
+  "hooks": {
+    "PostToolUse": [
+      {
+        "matcher": "Write|Edit",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node .claude/hooks/oxlint-fix.js 2>/dev/null || true",
+            "timeout": 30,
+            "statusMessage": "Running oxlint --fix..."
+          }
+        ]
+      }
+    ]
+  }
+}

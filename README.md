@@ -15,7 +15,7 @@ A full-stack personal-finance application that records expenses, income, investm
 - PostgreSQL persistence and short-term conversation history
 - Currency conversion through ExchangeRate API
 - Location lookup through Open-Meteo
-- Model fallback chain: Gemini → Groq → NVIDIA NIM → Ollama
+- Model fallback chain: Gemini → Groq → NVIDIA NIM
 - Langfuse-managed production system prompt and agent execution tracing
 
 The main product workflows are implemented; remaining work is documentation capture and technical cleanup.
@@ -24,6 +24,7 @@ Documentation guides:
 
 - [Important Files and Project Execution Flow](docs/IMPORTANT_FILES_AND_FLOW.md)
 - [Complete Project Flow and Manual Test Guide](docs/PROJECT_FLOW_TEST_GUIDE.md)
+- [Langfuse-managed Prompts](docs/LANGFUSE_PROMPTS.md)
 
 ## Architecture
 
@@ -47,7 +48,6 @@ flowchart LR
     AGENT --> GEMINI[Gemini]
     AGENT -. fallback .-> GROQ[Groq]
     AGENT -. fallback .-> NIM[NVIDIA NIM]
-    AGENT -. fallback .-> OLLAMA[Ollama]
     AGENT --> LF[Langfuse prompts/traces]
 ```
 
@@ -99,7 +99,7 @@ frontend/
 - PostgreSQL
 - Gemini API key
 - Auth0 application/API for authenticated use
-- Optional Groq, NVIDIA NIM, Langfuse, and Ollama configuration
+- Optional Groq, NVIDIA NIM, and Langfuse configuration
 
 ## Backend setup
 
@@ -123,10 +123,6 @@ GROQ_API_KEY=
 GROQ_MODEL_NAME=llama-3.3-70b-versatile
 NVIDIA_API_KEY=
 NVIDIA_MODEL_NAME=meta/llama-3.1-70b-instruct
-
-# Local final fallback
-OLLAMA_BASE_URL=http://localhost:11434
-OLLAMA_MODEL_NAME=gemma3:1b
 
 # Optional Langfuse prompt management and tracing
 LANGFUSE_PUBLIC_KEY=

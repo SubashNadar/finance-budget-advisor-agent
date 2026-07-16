@@ -27,7 +27,7 @@ export default function BudgetRecommendations({ recommendation }) {
   return (
     <section style={styles.panel} aria-label="Budget recommendation">
       <div style={styles.header}>
-        <div>
+        <div style={styles.headerText}>
           <span style={styles.eyebrow}>Suggested budget</span>
           <h2 style={styles.title}>Your monthly plan</h2>
         </div>
@@ -53,7 +53,7 @@ export default function BudgetRecommendations({ recommendation }) {
         <div style={styles.allocations}>
           {highlightedAllocations.map((item) => (
             <div key={`${item.group}-${item.category}`} style={styles.allocationRow}>
-              <div>
+              <div style={styles.allocationInfo}>
                 <span style={styles.category}>{item.category}</span>
                 <span style={styles.reason}>{item.reason}</span>
               </div>
@@ -78,13 +78,14 @@ export default function BudgetRecommendations({ recommendation }) {
 
 const styles = {
   panel: {
-    marginTop: 18,
-    padding: '20px 24px',
+    padding: '16px clamp(12px, 5vw, 24px)',
     background: 'var(--ink-raised)',
     border: '1px solid var(--ink-line)',
     borderRadius: 'var(--radius)',
+    minWidth: 0,
   },
-  header: { display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' },
+  header: { display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 10 },
+  headerText: { minWidth: 0 },
   eyebrow: {
     color: 'var(--teal)',
     fontFamily: 'var(--font-mono)',
@@ -93,24 +94,31 @@ const styles = {
     textTransform: 'uppercase',
   },
   title: { margin: '4px 0 0', color: 'var(--text-hi)', fontSize: 16, fontWeight: 600 },
-  method: { color: 'var(--text-lo)', fontSize: 10.5 },
-  pools: { display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 10, marginTop: 18 },
+  method: { color: 'var(--text-lo)', fontSize: 10.5, flex: '0 0 auto', whiteSpace: 'nowrap' },
+  pools: {
+    display: 'grid',
+    gridTemplateColumns: 'repeat(auto-fit, minmax(84px, 1fr))',
+    gap: 10,
+    marginTop: 18,
+  },
   pool: {
     display: 'flex',
     flexDirection: 'column',
     gap: 5,
-    padding: '12px 14px',
+    padding: '10px 12px',
     background: 'rgba(255,255,255,0.025)',
     border: '1px solid var(--ink-line)',
     borderRadius: 'var(--radius-sm)',
+    minWidth: 0,
   },
   poolLabel: { color: 'var(--text-lo)', fontSize: 11 },
   poolValue: { color: 'var(--text-hi)', fontSize: 14 },
   allocations: { display: 'flex', flexDirection: 'column', gap: 8, marginTop: 16 },
-  allocationRow: { display: 'flex', justifyContent: 'space-between', alignItems: 'center' },
+  allocationRow: { display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10 },
+  allocationInfo: { flex: '1 1 0', minWidth: 0 },
   category: { display: 'block', color: 'var(--text-hi)', fontSize: 12.5 },
   reason: { display: 'block', color: 'var(--text-lo)', fontSize: 10.5, marginTop: 2 },
-  allocationValue: { color: 'var(--teal)', fontSize: 12 },
+  allocationValue: { color: 'var(--teal)', fontSize: 12, flex: '0 0 auto', whiteSpace: 'nowrap' },
   warnings: { marginTop: 14, borderTop: '1px solid var(--ink-line)', paddingTop: 9 },
   warning: { color: 'var(--brick-dim)', fontSize: 11.5, margin: '5px 0' },
   empty: { color: 'var(--text-lo)', fontSize: 13, margin: '12px 0 0' },

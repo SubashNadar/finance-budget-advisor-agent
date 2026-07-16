@@ -87,10 +87,10 @@ export async function updateProfileLocation(countryCode) {
 
 export async function sendChatMessage(message) {
   const { data } = await apiClient.post("/chat/", { message });
-  return data.response;
+  return data;
 }
 
 export async function getChatGreeting() {
   const { data } = await apiClient.post("/chat/greeting");
-  return data.response;
+  return data;
 }

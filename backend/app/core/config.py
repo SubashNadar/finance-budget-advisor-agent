@@ -25,10 +25,6 @@ class Settings(BaseSettings):
     NVIDIA_API_KEY: str | None = None
     NVIDIA_MODEL_NAME: str = "meta/llama-3.1-70b-instruct"
 
-    # Ollama (last-resort local fallback, tried when Gemini and all cloud fallbacks fail)
-    OLLAMA_BASE_URL: str = "http://localhost:11434"
-    OLLAMA_MODEL_NAME: str = "gemma3:1b"
-
     # Langfuse
     LANGFUSE_PUBLIC_KEY: str | None = None
     LANGFUSE_SECRET_KEY: str | None = None

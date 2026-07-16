@@ -11,11 +11,13 @@ package-lock.json
 .vscode/
 backend/.env
 frontend/.env
+CLAUDE.local.md
+.claude/settings.local.json
 
 
 # Virtual environments
 .venv
 .env
 .ruff_cache
-.node_modules
+node_modules
 generate_token.py

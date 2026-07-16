@@ -15,7 +15,7 @@ vi.mock('../api/financeApi', () => ({
 describe('ChatPanel', () => {
   beforeEach(() => {
     sendChatMessage.mockReset();
-    sendChatMessage.mockResolvedValue('Thanks!');
+    sendChatMessage.mockResolvedValue({ response: 'Thanks!', suggestions: [] });
   });
 
   it('refreshes the dashboard after a message is sent', async () => {
@@ -37,6 +37,37 @@ describe('ChatPanel', () => {
 
     await waitFor(() => expect(sendChatMessage).toHaveBeenCalledWith('I spent 450 today'));
     await waitFor(() => expect(onMessageSent).toHaveBeenCalledOnce());
+    expect(await screen.findByText('Thanks!')).toBeInTheDocument();
+  });
+
+  it('renders suggestion chips and sends the chip text on click', async () => {
+    sendChatMessage.mockResolvedValueOnce({
+      response: 'Got it.',
+      suggestions: ['How much did I spend this month?', 'Can I afford a new laptop?'],
+    });
+    sendChatMessage.mockResolvedValueOnce({ response: 'Thanks!', suggestions: [] });
+
+    function Wrapper() {
+      const [messages, setMessages] = useState([]);
+      return <ChatPanel messages={messages} setMessages={setMessages} />;
+    }
+
+    render(<Wrapper />);
+
+    fireEvent.change(screen.getByPlaceholderText(/spent/i), {
+      target: { value: 'Hello' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: /send message/i }));
+
+    const chip = await screen.findByRole('button', {
+      name: 'How much did I spend this month?',
+    });
+
+    fireEvent.click(chip);
+
+    await waitFor(() =>
+      expect(sendChatMessage).toHaveBeenCalledWith('How much did I spend this month?')
+    );
     expect(await screen.findByText('Thanks!')).toBeInTheDocument();
   });
 });

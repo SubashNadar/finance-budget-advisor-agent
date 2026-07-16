@@ -1,10 +1,19 @@
+import { AreaChart, Area, XAxis, YAxis, Tooltip, CartesianGrid, ResponsiveContainer } from 'recharts';
+
+function renderEndpointDot(props, lastIndex) {
+  const { cx, cy, index } = props;
+  if (index !== lastIndex) return null;
+  return <circle key="endpoint" cx={cx} cy={cy} r={4} fill="#2FA876" stroke="#121D17" strokeWidth={2} />;
+}
+
 export default function SpendingTrends({ insights }) {
   if (!insights) return null;
 
   const months = insights.monthly_spending || [];
   const recurring = insights.recurring_expenses || [];
-  const maximum = Math.max(...months.map((month) => month.expenses), 1);
   const hasSpending = months.some((month) => month.expenses > 0);
+  const chartData = months.map((month) => ({ period: month.period.slice(5), expenses: month.expenses }));
+  const latest = months[months.length - 1]?.expenses;
 
   return (
     <section style={styles.panel} aria-label="Recent spending trends">
@@ -19,26 +28,47 @@ export default function SpendingTrends({ insights }) {
       </div>
 
       {hasSpending ? (
-        <div style={styles.chart}>
-          {months.map((month) => (
-            <div key={month.period} style={styles.column}>
-              <span className="mono" style={styles.amount}>
-                {month.expenses.toLocaleString('en-IN')}
-              </span>
-              <div style={styles.track}>
-                <div
-                  style={{
-                    ...styles.bar,
-                    height: `${Math.max((month.expenses / maximum) * 100, month.expenses ? 4 : 0)}%`,
-                  }}
+        <>
+          <strong className="mono" style={styles.latest}>
+            ₹{Math.round(latest).toLocaleString('en-IN')}
+            <span style={styles.latestLabel}>this month</span>
+          </strong>
+          <div style={styles.chartBox}>
+            <ResponsiveContainer>
+              <AreaChart data={chartData} margin={{ top: 6, right: 8, left: 0, bottom: 0 }}>
+                <defs>
+                  <linearGradient id="spendFill" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" stopColor="#2FA876" stopOpacity={0.35} />
+                    <stop offset="100%" stopColor="#2FA876" stopOpacity={0} />
+                  </linearGradient>
+                </defs>
+                <CartesianGrid vertical={false} stroke="#1E2F24" strokeDasharray="3 3" />
+                <XAxis
+                  dataKey="period"
+                  interval={0}
+                  tick={{ fill: '#86A091', fontSize: 10 }}
+                  tickLine={false}
+                  axisLine={{ stroke: '#1E2F24' }}
                 />
-              </div>
-              <span className="mono" style={styles.month}>
-                {month.period.slice(5)}
-              </span>
-            </div>
-          ))}
-        </div>
+                <YAxis hide domain={[0, 'dataMax']} />
+                <Tooltip
+                  formatter={(v) => `₹${Math.round(v).toLocaleString('en-IN')}`}
+                  contentStyle={{ background: 'var(--ink-raised)', border: '1px solid var(--ink-line)', borderRadius: 3 }}
+                  labelStyle={{ color: 'var(--text-hi)' }}
+                />
+                <Area
+                  type="monotone"
+                  dataKey="expenses"
+                  stroke="#2FA876"
+                  strokeWidth={2}
+                  fill="url(#spendFill)"
+                  dot={(props) => renderEndpointDot(props, chartData.length - 1)}
+                  activeDot={{ r: 5, fill: '#2FA876', stroke: '#121D17', strokeWidth: 2 }}
+                />
+              </AreaChart>
+            </ResponsiveContainer>
+          </div>
+        </>
       ) : (
         <p style={styles.empty}>Add expenses across different dates to see a monthly trend.</p>
       )}
@@ -59,9 +89,8 @@ export default function SpendingTrends({ insights }) {
 
 const styles = {
   panel: {
-    marginTop: 18,
-    padding: '20px 24px',
-    background: 'var(--ink-raised)',
+    padding: '14px 16px',
+    background: 'var(--ink)',
     border: '1px solid var(--ink-line)',
     borderRadius: 'var(--radius)',
   },
@@ -75,19 +104,21 @@ const styles = {
   },
   title: { margin: '4px 0 0', color: 'var(--text-hi)', fontSize: 16, fontWeight: 600 },
   range: { color: 'var(--text-lo)', fontSize: 10.5 },
-  chart: { display: 'flex', alignItems: 'flex-end', gap: 12, height: 132, marginTop: 18 },
-  column: { flex: 1, height: '100%', display: 'flex', flexDirection: 'column', alignItems: 'center' },
-  amount: { color: 'var(--text-lo)', fontSize: 9.5, minHeight: 16 },
-  track: {
-    flex: 1,
-    width: '100%',
+  latest: {
     display: 'flex',
-    alignItems: 'flex-end',
-    background: 'rgba(255,255,255,0.025)',
-    borderRadius: '3px 3px 0 0',
+    alignItems: 'baseline',
+    gap: 8,
+    marginTop: 18,
+    color: 'var(--text-hi)',
+    fontSize: 20,
   },
-  bar: { width: '100%', background: 'var(--teal)', borderRadius: '3px 3px 0 0', minHeight: 0 },
-  month: { color: 'var(--text-lo)', fontSize: 10, marginTop: 7 },
+  latestLabel: {
+    fontFamily: 'var(--font-body)',
+    fontWeight: 400,
+    fontSize: 11.5,
+    color: 'var(--text-lo)',
+  },
+  chartBox: { height: 132, marginTop: 6 },
   empty: { color: 'var(--text-lo)', fontSize: 13, margin: '20px 0 4px' },
   recurring: { display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: 8, marginTop: 18 },
   recurringLabel: { color: 'var(--text-lo)', fontSize: 11.5, marginRight: 2 },

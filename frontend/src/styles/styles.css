@@ -1,17 +1,19 @@
 :root {
-  --ink: #0A0E17;
-  --ink-raised: #121828;
-  --ink-raised-hover: #182036;
-  --ink-line: #232C42;
+  /* Emerald Vault theme: deep green-black surfaces + an emerald accent instead of teal -
+     reads more directly as "money/growth" than the generic dark-navy/teal combination did. */
+  --ink: #0A120E;
+  --ink-raised: #121D17;
+  --ink-raised-hover: #182A1F;
+  --ink-line: #1E2F24;
   --bone: #F7F8FA;
   --bone-dim: #E7EAF1;
-  --teal: #1FB6A4;
-  --teal-dim: #14887A;
+  --teal: #2FA876;
+  --teal-dim: #1F7A57;
   --brick: #E5484D;
   --brick-dim: #F5A3A6;
   --amber: #F5A623;
-  --text-hi: #EDF1F7;
-  --text-lo: #8996B3;
+  --text-hi: #EAF3EC;
+  --text-lo: #86A091;
   --text-on-bone: #111827;
   --text-on-bone-lo: #667085;
 
@@ -52,6 +54,14 @@ input, textarea, select {
 .mono {
   font-family: var(--font-mono);
   font-variant-numeric: tabular-nums;
+}
+
+/* 100vh on mobile Safari/Chrome includes the collapsing address bar; 100dvh tracks the
+   actual visible viewport so the bottom tab bar never gets pushed off-screen. Declared
+   twice (not as a JS style fallback) since only CSS supports "use dvh, else vh". */
+.app-shell {
+  height: 100vh;
+  height: 100dvh;
 }
 
 ::selection {
